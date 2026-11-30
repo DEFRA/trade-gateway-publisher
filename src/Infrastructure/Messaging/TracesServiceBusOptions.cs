@@ -10,13 +10,19 @@ public class TracesServiceBusOptions
     // Optional connection string used for development/emulator scenarios (Shared Access Key)
     public string? ConnectionString { get; init; }
 
-    public required ServiceBusTopic Ched { get; init; }
+    public required PublishTopic[] ChedTopics { get; init; }
 
-    public required ServiceBusTopic Intra { get; init; }
+    public required PublishTopic[] IntraTopics { get; init; }
 
     public required ServiceBusTopic ClassificationTreeNode { get; init; }
 
     public EntraOptions? EntraOptions { get; set; }
+}
+
+[ExcludeFromCodeCoverage]
+public class PublishTopic : ServiceBusTopic
+{
+    public required string PublishKey { get; init; }
 }
 
 [ExcludeFromCodeCoverage]

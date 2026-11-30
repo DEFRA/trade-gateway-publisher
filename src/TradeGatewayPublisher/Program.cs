@@ -13,6 +13,7 @@ using Serilog;
 using Trade.Gateway.Api.Client.Extensions;
 using TradeGatewayPublisher.Config;
 using TradeGatewayPublisher.Endpoints;
+using TradeGatewayPublisher.Features;
 using TradeGatewayPublisher.Features.ChedChanges;
 using TradeGatewayPublisher.Features.ClassificationTreeNodeChanges;
 using TradeGatewayPublisher.Features.IntraChanges;
@@ -84,13 +85,7 @@ static void ConfigureServices(WebApplicationBuilder builder)
         sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ClassificationTreeNodeQueueUrl
     );
 
-    services.AddConsumer<AsbIntraUpdateConsumer>(sp =>
-        sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.IntraQueueUrlForAsb
-    );
-
-    services.AddConsumer<AsbChedUpdateConsumer>(sp =>
-        sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ChedQueueUrlForAsb
-    );
+    services.AddAsbPublishingConsumers(configuration);
 
     services.AddConsumer<AsbClassificationTreeNodeUpdateConsumer>(sp =>
         sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ClassificationTreeNodeQueueUrlForAsb
