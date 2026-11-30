@@ -17,15 +17,14 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
 {
     private const string FlociEndpoint = "http://localhost:4566";
     private const string MongoDatabaseName = "trade-gateway-publisher";
-    private const string MongoUri = "mongodb://localhost:27017";
+    private const string MongoUri = "mongodb://localhost:27017/?directConnection=true";
     public string WireMockBaseUrl { get; } = "http://localhost:8088";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
 
-        builder.ConfigureAppConfiguration(
-            (_, config) =>
+        builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(
                     new Dictionary<string, string?>
@@ -34,7 +33,6 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                         //// ["Scheduler:Jobs:TracesIntraChangesJob:Disabled"] = "true",
 
                         ["Scheduler:Jobs:TracesChedChangesJob:Cron"] = "5/10 * * * * *",
-
                         ["Scheduler:Jobs:TracesClassificationTreeNodeChangesJob:Cron"] = "1/10 * * * * *",
 
                         // The tests run against a local Mongo running via Docker
@@ -62,21 +60,16 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                             "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_refdata_stream_internal.fifo",
                         ["TracesUpdatePublisher:ClassificationTreeNodeTopicArn"] =
                             "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_refdata_updates.fifo",
-
                         ["TracesUpdatePublisher:ClassificationTreeIds:0"] = "cheda",
-
                         ["TracesUpdatePublisher:ReferenceDataCompressionThresholdBytes"] = (128 * 1024).ToString(),
-
                         ["TracesUpdateConsumer:IntraQueueUrl"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_publisher.fifo",
                         ["TracesUpdateConsumer:ChedQueueUrl"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_publisher.fifo",
-
                         ["TracesUpdateConsumer:IntraQueueUrlForAsb"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_asb_publisher.fifo",
                         ["TracesUpdateConsumer:ChedQueueUrlForAsb"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_asb_publisher.fifo",
-
                         ["TracesUpdateConsumer:ClassificationTreeNodeQueueUrl"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_publisher.fifo",
                         ["TracesUpdateConsumer:ClassificationTreeNodeQueueUrlForAsb"] =
@@ -85,7 +78,6 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                         // Traces Service Bus (development emulator) - required for ASB publisher/consumer options
                         ["TracesServiceBus:ConnectionString"] =
                             "Endpoint=sb://localhost:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
-
                         ["TracesServiceBus:Ched:TopicName"] = "trade-gateway-publisher-ched",
                         ["TracesServiceBus:Intra:TopicName"] = "trade-gateway-publisher-intra",
                         ["TracesServiceBus:ClassificationTreeNode:TopicName"] = "trade-gateway-publisher-refdata",
@@ -110,8 +102,7 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                 .Returns(
                     new GetWebIdentityTokenResponse
                     {
-                        WebIdentityToken = "integration-test-token",
-                        Expiration = DateTime.UtcNow.AddHours(1),
+                        WebIdentityToken = "integration-test-token", Expiration = DateTime.UtcNow.AddHours(1),
                     }
                 );
 

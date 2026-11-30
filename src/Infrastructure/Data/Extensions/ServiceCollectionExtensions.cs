@@ -68,6 +68,10 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IMongoDatabase>().GetCollection<JobWatermarkEntity>("job_watermarks")
         );
 
+        services.AddSingleton<IMongoCollection<PollActivityEntity>>(sp =>
+            sp.GetRequiredService<IMongoDatabase>().GetCollection<PollActivityEntity>("poll_activity")
+        );
+
         return services;
     }
 }
