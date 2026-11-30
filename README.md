@@ -413,6 +413,47 @@ public class MyBackgroundJob(IJobWatermarkStore watermarkStore)
 Infrastructure.Watermark
 ```
 
+# Polling Activity
+
+## Overview
+
+Records when the TRACES was last successfully polled and when data was last successfully retrieved, by the data type, plus the outcome of publishing to each topic.
+These are exposed in the healthcheck/all endpoint
+
+## Storage
+
+- Collection: `poll_activity` in the `trade-gateway-publisher` MongoDB database.
+- One document per data type, keyed by type id: `CHED`, `ITAHC`. `DOCOM` joins them when its polling job exists.
+
+| Field | Meaning |
+|---|---|
+| `lastPolledAt` | When the last poll ran that completed successfully, whether or not it returned records. |
+| `lastRetrievedAt` | When the last poll ran that returned one or more records. |
+| `topics.<name>.lastPublishedAt` | Last successful publish to that topic. |
+| `topics.<name>.lastFailedAt` | Last failed publish to that topic. |
+
+## Health check
+
+Registered as `polling` with the `extended` tag, so it appears on `/health/all` and not on `/health`.
+
+```json
+"polling": {
+  "status": "Healthy",
+  "data": {
+    "ched": {
+      "lastPolledAt": "2026-11-30T13:05:00Z",
+      "lastRetrievedAt": "2026-11-30T13:04:00Z",
+      "topics": {
+        "trade_gateway_publisher_ched_updates": {
+          "lastPublishedAt": "2026-11-30T13:04:00Z",
+          "lastFailedAt": null
+        }
+      }
+    }
+  }
+}
+```
+
 # Infrastructure.Scheduler
 
 A lightweight, extensible cron-job scheduling library for .NET hosted services. It runs jobs on configurable cron schedules with support for middleware pipelines, retry/backoff logic, concurrency control, and per-job settings via `appsettings.json`.

@@ -9,11 +9,8 @@ public sealed class PollActivityStore(
     ILogger<PollActivityStore> logger
 ) : IPollActivityStore
 {
-    public Task RecordPolledAsync(
-        string dataType,
-        DateTimeOffset at,
-        CancellationToken cancellationToken = default
-    ) => SetAsync(dataType, "lastPolledAt", at, cancellationToken);
+    public Task RecordPolledAsync(string dataType, DateTimeOffset at, CancellationToken cancellationToken = default) =>
+        SetAsync(dataType, "lastPolledAt", at, cancellationToken);
 
     public Task RecordRetrievedAsync(
         string dataType,
@@ -45,12 +42,7 @@ public sealed class PollActivityStore(
         return await cursor.ToListAsync(cancellationToken);
     }
 
-    private async Task SetAsync(
-        string dataType,
-        string path,
-        DateTimeOffset at,
-        CancellationToken cancellationToken
-    )
+    private async Task SetAsync(string dataType, string path, DateTimeOffset at, CancellationToken cancellationToken)
     {
         await collection.UpdateOneAsync(
             x => x.Id == dataType,

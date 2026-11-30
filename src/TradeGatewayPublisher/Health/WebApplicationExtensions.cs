@@ -8,7 +8,10 @@ namespace TradeGatewayPublisher.Health;
 [ExcludeFromCodeCoverage]
 public static class WebApplicationExtensions
 {
-    private static readonly JsonSerializerOptions s_options = new();
+    private static readonly JsonSerializerOptions s_options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
 
     public const string Ready = "ready";
     public const string Extended = "extended";
