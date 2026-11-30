@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Defra.TradeImports.Messaging.Publishing;
 using Infrastructure;
-using Infrastructure.Messaging.Publishing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Trade.Gateway.Api.Client.Clients;

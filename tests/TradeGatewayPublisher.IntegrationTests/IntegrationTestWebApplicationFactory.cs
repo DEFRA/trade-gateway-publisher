@@ -24,7 +24,8 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
     {
         builder.UseEnvironment("Development");
 
-        builder.ConfigureAppConfiguration((_, config) =>
+        builder.ConfigureAppConfiguration(
+            (_, config) =>
             {
                 config.AddInMemoryCollection(
                     new Dictionary<string, string?>
@@ -102,7 +103,8 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                 .Returns(
                     new GetWebIdentityTokenResponse
                     {
-                        WebIdentityToken = "integration-test-token", Expiration = DateTime.UtcNow.AddHours(1),
+                        WebIdentityToken = "integration-test-token",
+                        Expiration = DateTime.UtcNow.AddHours(1),
                     }
                 );
 

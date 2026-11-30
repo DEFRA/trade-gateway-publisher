@@ -3,6 +3,7 @@ using Defra.TradeImports.EmfExporter;
 using Defra.TradeImports.Messaging.Extensions;
 using Defra.TradeImports.Tracing;
 using Infrastructure;
+using Infrastructure.Activity;
 using Infrastructure.Data.Extensions;
 using Infrastructure.Messaging;
 using Infrastructure.Messaging.Extensions;
@@ -135,6 +136,7 @@ static void ConfigureAppServices(IServiceCollection services, IConfiguration con
         .ValidateDataAnnotations()
         .ValidateOnStart();
 
+    services.AddScoped<IPollActivityStore, PollActivityStore>();
     services.AddScoped<IJobMiddleware, JobLeaseMiddleware>();
     services.AddScoped<IJobMiddleware, JobRetryMiddleware>();
     services.AddScoped<IJobMiddleware, JobMetricsMiddleware>();
