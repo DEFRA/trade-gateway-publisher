@@ -15,7 +15,9 @@ public class SqsHealthCheck(IAmazonSQS sqsClient, string queueUrl) : IHealthChec
     {
         try
         {
-            _ = await sqsClient.GetQueueAttributesAsync(queueUrl, ["QueueArn"], cancellationToken).ConfigureAwait(false);
+            _ = await sqsClient
+                .GetQueueAttributesAsync(queueUrl, ["QueueArn"], cancellationToken)
+                .ConfigureAwait(false);
 
             return HealthCheckResult.Healthy();
         }
