@@ -54,7 +54,10 @@ public static class ServiceCollectionExtensions
             )
             .AddSns(
                 "SNS - ClassificationTreeNode External",
-                sp => sp.GetRequiredService<IOptions<TracesUpdatePublisherOptions>>().Value.ChedInternalTopicArn,
+                sp =>
+                    sp.GetRequiredService<
+                        IOptions<TracesUpdatePublisherOptions>
+                    >().Value.ClassificationTreeNodeTopicArn,
                 tags: [WebApplicationExtensions.Extended],
                 timeout: TimeSpan.FromSeconds(10)
             )
@@ -78,18 +81,6 @@ public static class ServiceCollectionExtensions
                 tags: [WebApplicationExtensions.Extended]
             )
             .AddSqs(
-                "SQS - Intra Internal for ASB",
-                sp => sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.IntraQueueUrlForAsb,
-                timeout: TimeSpan.FromSeconds(10),
-                tags: [WebApplicationExtensions.Extended]
-            )
-            .AddSqs(
-                "SQS - Ched Internal for ASB",
-                sp => sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ChedQueueUrlForAsb,
-                timeout: TimeSpan.FromSeconds(10),
-                tags: [WebApplicationExtensions.Extended]
-            )
-            .AddSqs(
                 "SQS - ClassificationTreeNode Internal for ASB",
                 sp =>
                     sp.GetRequiredService<
@@ -99,27 +90,62 @@ public static class ServiceCollectionExtensions
                 tags: [WebApplicationExtensions.Extended]
             );
 
+        var tracesUpdateConsumerOptions = configuration
+            .GetRequiredSection(TracesUpdateConsumerOptions.SectionName)
+            .Get<TracesUpdateConsumerOptions>()!;
+
+        foreach (var intraAsbPublishOption in tracesUpdateConsumerOptions.IntraAsbPublishOptions)
+        {
+            builder.AddSqs(
+                $"SQS - Intra Internal for {intraAsbPublishOption.PublishKey} ASB",
+                _ => intraAsbPublishOption.QueueUrlForAsb,
+                timeout: TimeSpan.FromSeconds(10),
+                tags: [WebApplicationExtensions.Extended]
+            );
+        }
+
+        foreach (var chedAsbPublishOption in tracesUpdateConsumerOptions.ChedAsbPublishOptions)
+        {
+            builder.AddSqs(
+                $"SQS - Ched Internal for {chedAsbPublishOption.PublishKey} ASB",
+                _ => chedAsbPublishOption.QueueUrlForAsb,
+                timeout: TimeSpan.FromSeconds(10),
+                tags: [WebApplicationExtensions.Extended]
+            );
+        }
+
         if (configuration.GetValue<bool>($"FeatureManagement:{FeatureFlags.AzureServiceBusPublishing}"))
         {
-            builder
-                .AddAsbTopic(
-                    "ASB - Ched",
-                    sp => sp.GetRequiredService<IOptions<TracesServiceBusOptions>>().Value.Ched,
-                    timeout: TimeSpan.FromSeconds(10),
-                    tags: [WebApplicationExtensions.Extended]
-                )
-                .AddAsbTopic(
-                    "ASB - Intra",
-                    sp => sp.GetRequiredService<IOptions<TracesServiceBusOptions>>().Value.Intra,
-                    timeout: TimeSpan.FromSeconds(10),
-                    tags: [WebApplicationExtensions.Extended]
-                )
-                .AddAsbTopic(
-                    "ASB - ClassificationTreeNode",
-                    sp => sp.GetRequiredService<IOptions<TracesServiceBusOptions>>().Value.ClassificationTreeNode,
+            var tracesServiceBusOptions = configuration
+                .GetRequiredSection(TracesServiceBusOptions.SectionName)
+                .Get<TracesServiceBusOptions>()!;
+
+            foreach (var intraTopic in tracesServiceBusOptions.IntraTopics)
+            {
+                builder.AddAsbTopic(
+                    $"ASB - {intraTopic.PublishKey} Intra",
+                    _ => intraTopic,
                     timeout: TimeSpan.FromSeconds(10),
                     tags: [WebApplicationExtensions.Extended]
                 );
+            }
+
+            foreach (var chedTopic in tracesServiceBusOptions.ChedTopics)
+            {
+                builder.AddAsbTopic(
+                    $"ASB - {chedTopic.PublishKey} Ched",
+                    _ => chedTopic,
+                    timeout: TimeSpan.FromSeconds(10),
+                    tags: [WebApplicationExtensions.Extended]
+                );
+            }
+
+            builder.AddAsbTopic(
+                "ASB - ClassificationTreeNode",
+                sp => sp.GetRequiredService<IOptions<TracesServiceBusOptions>>().Value.ClassificationTreeNode,
+                timeout: TimeSpan.FromSeconds(10),
+                tags: [WebApplicationExtensions.Extended]
+            );
         }
 
         builder.AddTracesGateway(timeout: TimeSpan.FromSeconds(10), tags: [WebApplicationExtensions.Extended]);

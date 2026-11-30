@@ -91,13 +91,13 @@ public static class ServiceCollectionExtensions
         bool useSharedServiceBusKey
     )
     {
-        ServiceBusTopic[] topics =
+        string[] topicNames =
         [
-            tracesServiceBusOptions.Ched,
-            tracesServiceBusOptions.Intra,
-            tracesServiceBusOptions.ClassificationTreeNode,
+            .. tracesServiceBusOptions.ChedTopics.Select(chedTopic => chedTopic.TopicName).Distinct(),
+            .. tracesServiceBusOptions.IntraTopics.Select(intraTopic => intraTopic.TopicName).Distinct(),
+            tracesServiceBusOptions.ClassificationTreeNode.TopicName,
         ];
-        foreach (var topicName in topics.Select(topic => topic.TopicName))
+        foreach (var topicName in topicNames)
         {
             azureBuilder
                 .AddClient<ServiceBusClient, ServiceBusClientOptions>(
