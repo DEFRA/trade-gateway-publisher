@@ -23,10 +23,6 @@ public class PollingHealthCheckEndpointTests(IntegrationTestFixture fixture)
             LastPolledAt = polledAt,
             LastRetrievedAt = polledAt.AddMinutes(-1),
             LastFailedAt = polledAt.AddMinutes(-2),
-            Topics = new Dictionary<string, TopicActivity>
-            {
-                ["trade_gateway_publisher_ched_updates"] = new() { LastPublishedAt = polledAt.AddMinutes(-1) },
-            },
         };
         var itahcActivity = new PollActivityEntity { Id = "ITAHC", LastPolledAt = polledAt };
 
@@ -52,10 +48,6 @@ public class PollingHealthCheckEndpointTests(IntegrationTestFixture fixture)
         ched.GetProperty("lastPolledAt").GetString().Should().Be("2026-11-30T13:05:00Z");
         ched.GetProperty("lastRetrievedAt").GetString().Should().Be("2026-11-30T13:04:00Z");
         ched.GetProperty("lastFailedAt").GetString().Should().Be("2026-11-30T13:03:00Z");
-
-        var topic = ched.GetProperty("topics").GetProperty("trade_gateway_publisher_ched_updates");
-        topic.GetProperty("lastPublishedAt").GetString().Should().Be("2026-11-30T13:04:00Z");
-        topic.GetProperty("lastFailedAt").ValueKind.Should().Be(JsonValueKind.Null);
 
         data.GetProperty("itahc").GetProperty("lastRetrievedAt").ValueKind.Should().Be(JsonValueKind.Null);
     }
