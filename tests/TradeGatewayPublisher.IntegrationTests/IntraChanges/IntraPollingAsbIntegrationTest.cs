@@ -183,7 +183,7 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
 
         var subscription = "trade-gateway-publisher-intra-test-sub";
         var subscription2 = "trade-gateway-publisher-intra-test-sub-2";
-        
+
         await using var client = new ServiceBusClient(connectionString);
         // Receive from the topic's subscription (receive from topic-subscription pair)
         var receiver = client.CreateReceiver(
@@ -213,7 +213,7 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
             .BeTrue(
                 "The Intra polling job should have published a message to the first Service Bus topic subscription within 120s"
             );
-        
+
         var receivedOnAsb2 = await WaitHelper.WaitUntilAsync(
             () =>
                 ServiceBusUtilities

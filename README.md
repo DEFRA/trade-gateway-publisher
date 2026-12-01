@@ -84,14 +84,52 @@ dotnet run --project TradeGatewayPublisher --launch-profile Development
 
 This project supports two Service Bus authentication modes: a shared access connection string (development only) and Microsoft Entra (OIDC) tokens exchanged from an AWS STS web-identity token. Configuration lives under the `TracesServiceBus` section.
 
+TracesUpdateConsumer options (shape and requirements):
+
+- IntraQueueUrl (string, required) — queue containing Intra Ids where an update has been found. Consumed by IntraUpdateConsumer
+- IntraAsbPublishOptions (array of objects, required) — each object consists of the following
+  - PublishKey (string, required) — a key which associates the queue, from which messages are consumed from, to the ASB Topic that messages are published to (see TracesServiceBus configuration below)
+  - QueueUrlForAsb (string, required) — the queue containing Intra updates to be published. Consumed by AsbIntraUpdateConsumer
+- ChedQueueUrl (string, required) — queue containing Ched Ids where an update has been found. Consumed by ChedUpdateConsumer
+- ChedAsbPublishOptions (array of objects, required) — each object consists of the following
+  - PublishKey (string, required) — a key which associates the queue, from which messages are consumed from, to the ASB Topic that messages are published to (see TracesServiceBus configuration below)
+  - QueueUrlForAsb (string, required) — the queue containing Ched updates to be published. Consumed by AsbChedUpdateConsumer
+- ClassificationTreeNodeQueueUrl (string, required) — queue containing Classification Tree Nodes where updates have been found. Consumed by ClassificationTreeNodeUpdateConsumer
+- ClassificationTreeNodeQueueUrlForAsb (string, required) — the queue containing Classification Tree Node updates to be published. Consumed by AsbClassificationTreeNodeUpdateConsumer
+
+Example YAML configuration:
+
+```yaml
+TracesUpdateConsumer:
+  IntraQueueUrl: intra-updates-queue
+  IntraAsbPublishOptions:
+    - PublishKey: MDM
+      QueueUrlForAsb: intra-certificates-queue
+      
+  ChedQueueUrl: ched-updates-queue
+  ChedAsbPublishOptions:
+    - PublishKey: MDM
+      QueueUrlForAsb: ched-certificates-queue
+      
+  ClassificationTreeNodeQueueUrl: classification-tree-updates-queue
+  ClassificationTreeNodeQueueUrlForAsb: classification-tree-nodes-queue
+```
+
 TracesServiceBus options (shape and requirements):
 
 - TracesServiceBus:ConnectionString (string, optional)
   - A Service Bus connection string for development/emulator scenarios. Only used when the feature flag `UseSharedAccessKeyForServiceBus` is enabled.
-- TracesServiceBus:Ched (object, required)
+- TracesServiceBus:ChedTopics (array of objects, required) — each object consists of the following
+  - PublishKey (string, required) — a key used to associate the ASB publishing Topic to the SQS queue from which the message was consumed from (see TracesUpdateConsumer configuration above)
   - TopicName (string, required) — topic used for CHED publications.
-- TracesServiceBus:Intra (object, required)
+  - MessageTtl (double, optional) — if present, sets the time in seconds before a message published to the ASB Topic 'TopicName' expires. The message will be deleted. Intended for use in lower environments to keep the Topic from filling up.
+- TracesServiceBus:IntraTopics (array of objects, required) — each object consists of the following
+  - PublishKey (string, required) — a key used to associate the ASB publishing Topic to the SQS queue from which the message was consumed from  (see TracesUpdateConsumer configuration above)
   - TopicName (string, required) — topic used for INTRA publications.
+  - MessageTtl (double, optional) — if present, sets the time in seconds before a message published to the ASB Topic 'TopicName' expires. The message will be deleted. Intended for use in lower environments to keep the Topic from filling up.
+- TracesServiceBus:ClassificationTreeNode (object, required)
+  - TopicName (string, required) — topic used for Reference Data publications.
+  - MessageTtl (double, optional) — if present, sets the time in seconds before a message published to the ASB Topic 'TopicName' expires. The message will be deleted. Intended for use in lower environments to keep the Topic from filling up.
 - TracesServiceBus:EntraOptions (object, required when not using shared-key)
   - Namespace (string, required) — fully qualified Service Bus namespace (e.g. `my-namespace.servicebus.windows.net`).
   - TenantId (string, required) — Entra tenant id.
@@ -107,10 +145,15 @@ TracesServiceBus:
   # Optional - development only
   ConnectionString: "Endpoint=sb://...;SharedAccessKeyName=...;SharedAccessKey=..."
 
-  Ched:
-    TopicName: ched-topic
-  Intra:
-    TopicName: intra-topic
+  ChedTopics:
+    - PublishKey: MDM
+      TopicName: ched-topic
+  IntraTopics:
+    - PublishKey: MDM
+      TopicName: intra-topic
+  ClassificationTreeNode:
+    - TopicName: refdata-topic
+      MessageTtl: 604800
 
   EntraOptions:
     Namespace: "my-namespace.servicebus.windows.net"

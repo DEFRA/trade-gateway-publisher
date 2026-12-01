@@ -25,12 +25,17 @@ namespace TradeGatewayPublisher.Features.IntraChanges
                 )
                 .Select(intraAsbPublishOption => intraAsbPublishOption.PublishKey);
 
-            var publishTopics = options
-                .Value.IntraTopics.Where(intraTopic => publishKeys.Contains(intraTopic.PublishKey));
+            var publishTopics = options.Value.IntraTopics.Where(intraTopic =>
+                publishKeys.Contains(intraTopic.PublishKey)
+            );
 
             foreach (var publishTopic in publishTopics)
             {
-                logger.LogInformation("Publishing INTRA event {Id} to ASB topic {Topic}", eventId, publishTopic.TopicName);
+                logger.LogInformation(
+                    "Publishing INTRA event {Id} to ASB topic {Topic}",
+                    eventId,
+                    publishTopic.TopicName
+                );
 
                 // Placeholder deduplication id — see "Message Deduplication" in README.md
                 await awsPublisher.PublishAsync(
@@ -42,7 +47,11 @@ namespace TradeGatewayPublisher.Features.IntraChanges
                     cancellationToken: cancellationToken
                 );
 
-                logger.LogInformation("Published INTRA event id {Id} to ASB topic {Topic}", eventId, publishTopic.TopicName);
+                logger.LogInformation(
+                    "Published INTRA event id {Id} to ASB topic {Topic}",
+                    eventId,
+                    publishTopic.TopicName
+                );
             }
         }
     }

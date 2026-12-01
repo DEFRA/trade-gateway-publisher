@@ -73,23 +73,23 @@ public sealed class IntegrationTestWebApplicationFactory : WebApplicationFactory
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:0:PublishKey"] = "MDM",
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:0:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_asb_publisher.fifo",
-                    
+
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:1:PublishKey"] = "Test",
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:1:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_asb_publisher-2.fifo",
-                    
+
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:2:PublishKey"] = "Test2",
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:2:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_asb_publisher-3.fifo",
-                    
+
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:0:PublishKey"] = "MDM",
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:0:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_asb_publisher.fifo",
-                    
+
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:1:PublishKey"] = "Test",
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:1:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_asb_publisher-2.fifo",
-                    
+
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:2:PublishKey"] = "Test2",
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:2:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_asb_publisher-3.fifo",
@@ -127,7 +127,7 @@ public sealed class IntegrationTestWebApplicationFactory : WebApplicationFactory
                 }
             );
         });
-        
+
         return base.CreateHost(builder);
     }
 

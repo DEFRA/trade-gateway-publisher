@@ -80,7 +80,7 @@ public class AsbChedUpdateConsumerTests
                 Arg.Any<CancellationToken>()
             );
     }
-    
+
     [Fact]
     public async Task ConsumeAsync_should_publish_to_corresponding_service_bus_with_same_publishkey()
     {

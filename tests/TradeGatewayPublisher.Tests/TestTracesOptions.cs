@@ -16,13 +16,27 @@ namespace TradeGatewayPublisher.Tests
                 {
                     IntraTopics = new[]
                     {
-                        new PublishTopic { PublishKey = "Test1", TopicName = "intra-topic", MessageTtl = intraMessageTtl },
+                        new PublishTopic
+                        {
+                            PublishKey = "Test1",
+                            TopicName = "intra-topic",
+                            MessageTtl = intraMessageTtl,
+                        },
                     },
                     ChedTopics = new[]
                     {
-                        new PublishTopic { PublishKey = "Test1", TopicName = "ched-topic", MessageTtl = chedMessageTtl },
+                        new PublishTopic
+                        {
+                            PublishKey = "Test1",
+                            TopicName = "ched-topic",
+                            MessageTtl = chedMessageTtl,
+                        },
                     },
-                    ClassificationTreeNode = new ServiceBusTopic { TopicName = "classificationtreenode-topic", MessageTtl = classificationTreeNodeMessageTtl, },
+                    ClassificationTreeNode = new ServiceBusTopic
+                    {
+                        TopicName = "classificationtreenode-topic",
+                        MessageTtl = classificationTreeNodeMessageTtl,
+                    },
                     ConnectionString = "Endpoint=sb://127.0.0.1;",
                 }
             );
@@ -83,7 +97,11 @@ namespace TradeGatewayPublisher.Tests
                         new PublishTopic { PublishKey = "Test1", TopicName = "ched-topic-1" },
                         new PublishTopic { PublishKey = "Test2", TopicName = "ched-topic-2" },
                     },
-                    ClassificationTreeNode = new ServiceBusTopic { TopicName = "classificationtreenode-topic", MessageTtl = null },
+                    ClassificationTreeNode = new ServiceBusTopic
+                    {
+                        TopicName = "classificationtreenode-topic",
+                        MessageTtl = null,
+                    },
                     ConnectionString = "Endpoint=sb://127.0.0.1;",
                 }
             );

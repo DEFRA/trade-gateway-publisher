@@ -213,7 +213,7 @@ public class ChedPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITest
             .BeTrue(
                 "The Ched polling job should have published a message to the first Service Bus topic subscription within 120s"
             );
-        
+
         var receivedOnAsb2 = await WaitHelper.WaitUntilAsync(
             () =>
                 ServiceBusUtilities
