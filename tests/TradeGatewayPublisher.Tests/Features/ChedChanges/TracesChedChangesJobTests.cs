@@ -374,6 +374,22 @@ public class TracesChedChangesJobTests
     public async Task ExecuteAsync_ShouldPropagateAPublishFailure()
     {
         var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var polledAt = new DateTime(2026, 11, 30, 9, 41, 0, DateTimeKind.Utc);
+        var retrievedAt = polledAt.AddMinutes(-3);
+        var seeded = new PollActivityEntity
+        {
+            Id = "CHED",
+            LastPolledAt = polledAt,
+            LastRetrievedAt = retrievedAt,
+        };
+        var activityStore = new RecordingPollActivityStore(seeded);
+        var sut = new TracesChedChangesJob(
+            _gateway,
+            _sns,
+            activityStore,
+            _options,
+            NullLogger<TracesChedChangesJob>.Instance
+        );
         var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
 
         _gateway
@@ -390,9 +406,40 @@ public class TracesChedChangesJobTests
             )
             .Returns(Task.FromException(new InvalidOperationException("publish failed")));
 
-        var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
+        var act = () => sut.ExecuteAsync(context, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
+
+        activityStore.PollFailures.Should().ContainSingle().Which.Should().Be(now);
+        activityStore.Document.LastPolledAt.Should().Be(polledAt);
+        activityStore.Document.LastRetrievedAt.Should().Be(retrievedAt);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordAPollFailure_WhenTheRunIsCancelled()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([ChedSummary("1")])));
+
+        _sns.PublishAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<Dictionary<string, string>>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromException(new OperationCanceledException()));
+
+        var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+
+        await _activityStore.Received(1).RecordPollFailedAsync("CHED", now, CancellationToken.None);
     }
 
     private static DefraUNVTDCHEDSummaryProfileItem ChedSummary(string id) =>

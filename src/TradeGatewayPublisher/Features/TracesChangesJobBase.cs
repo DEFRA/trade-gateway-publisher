@@ -42,27 +42,17 @@ public abstract class TracesChangesJobBase<TItem>(
         var offset = 0;
         var changesFoundCount = 0;
 
-        do
+        try
         {
-            try
+            do
             {
-                TracesChangesPage<TItem> page;
-
-                try
-                {
-                    page = await FetchPageAsync(
-                        watermark.Watermark,
-                        watermark.Now,
-                        PageSize,
-                        offset,
-                        cancellationToken
-                    );
-                }
-                catch (Exception) when (DataType is not null)
-                {
-                    await activityStore.RecordPollFailedAsync(DataType, watermark.Now, cancellationToken);
-                    throw;
-                }
+                var page = await FetchPageAsync(
+                    watermark.Watermark,
+                    watermark.Now,
+                    PageSize,
+                    offset,
+                    cancellationToken
+                );
 
                 var topicArn = GetTopicArn();
 
@@ -81,18 +71,27 @@ public abstract class TracesChangesJobBase<TItem>(
                 }
 
                 hasMoreUpdates = page.HasMore;
-            }
-#pragma warning disable S2139
-            catch (ValidationApiException e)
-#pragma warning restore S2139
-            {
-                logger.LogWarning(e, "{Job} failed validation - {Data}", Name, JsonSerializer.Serialize(e.Content));
-                throw;
-            }
 
-            if (hasMoreUpdates)
-                offset += PageSize;
-        } while (hasMoreUpdates);
+                if (hasMoreUpdates)
+                    offset += PageSize;
+            } while (hasMoreUpdates);
+        }
+#pragma warning disable S2139
+        catch (ValidationApiException e)
+#pragma warning restore S2139
+        {
+            logger.LogWarning(e, "{Job} failed validation - {Data}", Name, JsonSerializer.Serialize(e.Content));
+
+            if (DataType is not null)
+                await activityStore.RecordPollFailedAsync(DataType, watermark.Now, CancellationToken.None);
+
+            throw;
+        }
+        catch (Exception) when (DataType is not null)
+        {
+            await activityStore.RecordPollFailedAsync(DataType, watermark.Now, CancellationToken.None);
+            throw;
+        }
 
         if (DataType is not null)
         {
