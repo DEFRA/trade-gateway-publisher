@@ -341,10 +341,6 @@ public class TracesChedChangesJobTests
             Id = "CHED",
             LastPolledAt = polledAt,
             LastRetrievedAt = retrievedAt,
-            Topics = new()
-            {
-                ["trade_gateway_publisher_ched_updates"] = new TopicActivity { LastPublishedAt = retrievedAt },
-            },
         };
         var activityStore = new RecordingPollActivityStore(seeded);
         var sut = new TracesChedChangesJob(
@@ -372,28 +368,10 @@ public class TracesChedChangesJobTests
         activityStore.Document.Should().BeSameAs(seeded);
         activityStore.Document.LastPolledAt.Should().Be(polledAt);
         activityStore.Document.LastRetrievedAt.Should().Be(retrievedAt);
-        activityStore.Document.Topics["trade_gateway_publisher_ched_updates"].LastPublishedAt.Should().Be(retrievedAt);
     }
 
     [Fact]
-    public async Task ExecuteAsync_ShouldRecordJustOnePublish_ForMultipleChanges()
-    {
-        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
-        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
-
-        _gateway
-            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(ChedResponse([ChedSummary("1"), ChedSummary("2")])));
-
-        await _sut.ExecuteAsync(context, CancellationToken.None);
-
-        await _activityStore
-            .Received(1)
-            .RecordPublishedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ShouldRecordAFailure_AndThenRethrow()
+    public async Task ExecuteAsync_ShouldPropagateAPublishFailure()
     {
         var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
         var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
@@ -415,54 +393,6 @@ public class TracesChedChangesJobTests
         var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
-        await _activityStore
-            .Received(1)
-            .RecordPublishFailedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
-        await _activityStore
-            .DidNotReceive()
-            .RecordPublishedAsync(
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<DateTimeOffset>(),
-                Arg.Any<CancellationToken>()
-            );
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ShouldRecordASuccessfulPublish_AndAFailure()
-    {
-        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
-        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
-
-        _gateway
-            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(ChedResponse([ChedSummary("1"), ChedSummary("2")])));
-
-        var publishCount = 0;
-
-        _sns.PublishAsync(
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<Dictionary<string, string>>(),
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                cancellationToken: Arg.Any<CancellationToken>()
-            )
-            .Returns(_ =>
-                ++publishCount == 1
-                    ? Task.CompletedTask
-                    : Task.FromException(new InvalidOperationException("publish failed"))
-            );
-
-        var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
-
-        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
-        await _activityStore
-            .Received(1)
-            .RecordPublishedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
-        await _activityStore
-            .Received(1)
-            .RecordPublishFailedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
     }
 
     private static DefraUNVTDCHEDSummaryProfileItem ChedSummary(string id) =>
@@ -502,20 +432,6 @@ public class TracesChedChangesJobTests
             DateTimeOffset at,
             CancellationToken cancellationToken = default
         ) => throw new InvalidOperationException("A failed poll must not record a retrieval");
-
-        public Task RecordPublishedAsync(
-            string dataType,
-            string topicName,
-            DateTimeOffset at,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("A failed poll must not record a publish");
-
-        public Task RecordPublishFailedAsync(
-            string dataType,
-            string topicName,
-            DateTimeOffset at,
-            CancellationToken cancellationToken = default
-        ) => throw new InvalidOperationException("A failed poll must not record a publish failure");
 
         public Task<IReadOnlyList<PollActivityEntity>> GetAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<PollActivityEntity>>([Document]);

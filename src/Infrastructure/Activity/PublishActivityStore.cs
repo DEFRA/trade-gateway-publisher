@@ -1,4 +1,5 @@
 using Infrastructure.Data.Entities;
+using Infrastructure.Messaging.Extensions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 
@@ -41,7 +42,7 @@ public sealed class PublishActivityStore(
         CancellationToken cancellationToken
     )
     {
-        var key = TopicKey(topicName);
+        var key = topicName.ToTopicKey();
 
         await collection.UpdateOneAsync(
             x => x.Id == key,
@@ -51,13 +52,5 @@ public sealed class PublishActivityStore(
         );
 
         logger.LogInformation("Updated {Field} for {Topic} with timestamp {At}", field, key, at);
-    }
-
-    // Strips out the ARN and .fifo off the end if present
-    private static string TopicKey(string topicName)
-    {
-        var name = topicName[(topicName.LastIndexOf(':') + 1)..];
-
-        return name.EndsWith(".fifo") ? name[..^5] : name;
     }
 }

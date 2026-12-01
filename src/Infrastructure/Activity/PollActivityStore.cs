@@ -24,20 +24,6 @@ public sealed class PollActivityStore(
         CancellationToken cancellationToken = default
     ) => SetAsync(dataType, "lastFailedAt", at, cancellationToken);
 
-    public Task RecordPublishedAsync(
-        string dataType,
-        string topicName,
-        DateTimeOffset at,
-        CancellationToken cancellationToken = default
-    ) => SetAsync(dataType, $"topics.{TopicKey(topicName)}.lastPublishedAt", at, cancellationToken);
-
-    public Task RecordPublishFailedAsync(
-        string dataType,
-        string topicName,
-        DateTimeOffset at,
-        CancellationToken cancellationToken = default
-    ) => SetAsync(dataType, $"topics.{TopicKey(topicName)}.lastFailedAt", at, cancellationToken);
-
     public async Task<IReadOnlyList<PollActivityEntity>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         using var cursor = await collection.FindAsync(
@@ -58,13 +44,5 @@ public sealed class PollActivityStore(
         );
 
         logger.LogInformation("Updated {Path} for {DataType} with timestamp {At}", path, dataType, at);
-    }
-
-    // Strips out the ARN and .fifo off the end if present
-    private static string TopicKey(string topicName)
-    {
-        var name = topicName[(topicName.LastIndexOf(':') + 1)..];
-
-        return name.EndsWith(".fifo") ? name[..^5] : name;
     }
 }

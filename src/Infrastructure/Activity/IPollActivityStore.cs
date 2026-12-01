@@ -10,19 +10,5 @@ public interface IPollActivityStore
 
     Task RecordPollFailedAsync(string dataType, DateTimeOffset at, CancellationToken cancellationToken = default);
 
-    Task RecordPublishedAsync(
-        string dataType,
-        string topicName,
-        DateTimeOffset at,
-        CancellationToken cancellationToken = default
-    );
-
-    Task RecordPublishFailedAsync(
-        string dataType,
-        string topicName,
-        DateTimeOffset at,
-        CancellationToken cancellationToken = default
-    );
-
     Task<IReadOnlyList<PollActivityEntity>> GetAllAsync(CancellationToken cancellationToken = default);
 }

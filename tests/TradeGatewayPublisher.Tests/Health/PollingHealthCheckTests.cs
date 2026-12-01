@@ -30,10 +30,6 @@ public class PollingHealthCheckTests
                         LastPolledAt = polledAt,
                         LastRetrievedAt = retrievedAt,
                         LastFailedAt = failedAt,
-                        Topics = new Dictionary<string, TopicActivity>
-                        {
-                            ["trade_gateway_publisher_ched_updates"] = new() { LastPublishedAt = polledAt },
-                        },
                     },
                     new PollActivityEntity { Id = "ITAHC", LastPolledAt = polledAt },
                 ])
@@ -48,8 +44,6 @@ public class PollingHealthCheckTests
         ched.LastPolledAt.Should().Be(polledAt);
         ched.LastRetrievedAt.Should().Be(retrievedAt);
         ched.LastFailedAt.Should().Be(failedAt);
-        ched.Topics.Should().ContainKey("trade_gateway_publisher_ched_updates");
-        ched.Topics["trade_gateway_publisher_ched_updates"].LastPublishedAt.Should().Be(polledAt);
     }
 
     [Fact]

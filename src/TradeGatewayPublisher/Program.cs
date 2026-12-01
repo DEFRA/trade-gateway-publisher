@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Defra.TradeImports.EmfExporter;
 using Defra.TradeImports.Messaging.Extensions;
+using Defra.TradeImports.Messaging.Publishing;
 using Defra.TradeImports.Tracing;
 using Infrastructure;
 using Infrastructure.Activity;
@@ -19,6 +20,7 @@ using TradeGatewayPublisher.Features.ClassificationTreeNodeChanges;
 using TradeGatewayPublisher.Features.IntraChanges;
 using TradeGatewayPublisher.Health;
 using TradeGatewayPublisher.Jobs.Middleware;
+using TradeGatewayPublisher.Messaging;
 using TradeGatewayPublisher.Utils;
 using TradeGatewayPublisher.Utils.Http;
 using TradeGatewayPublisher.Utils.Logging;
@@ -138,6 +140,7 @@ static void ConfigureAppServices(IServiceCollection services, IConfiguration con
 
     services.AddSingleton<IPollActivityStore, PollActivityStore>();
     services.AddSingleton<IPublishActivityStore, PublishActivityStore>();
+    services.AddSingleton<IPublishMiddleware, PublishActivityMiddleware>();
     services.AddScoped<IJobMiddleware, JobLeaseMiddleware>();
     services.AddScoped<IJobMiddleware, JobRetryMiddleware>();
     services.AddScoped<IJobMiddleware, JobMetricsMiddleware>();

@@ -1,6 +1,9 @@
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using AwesomeAssertions;
+using Infrastructure.Activity;
+using Infrastructure.Data.Entities;
+using Microsoft.Extensions.DependencyInjection;
 using Testing;
 
 namespace TradeGatewayPublisher.IntegrationTests.ChedChanges;
@@ -39,6 +42,15 @@ public class ChedPollingSnsIntegrationTest(IntegrationTestFixture fixture, ITest
         );
 
         received.Should().BeTrue("The Ched polling job should have polled Traces and published to SNS within 120s");
+
+        var activityStore = fixture.Factory.Services.GetRequiredService<IPublishActivityStore>();
+        var activity = (await activityStore.GetAllAsync(cancellationToken)).SingleOrDefault(x =>
+            x.Id == "trade_gateway_publisher_ched_stream_internal"
+        );
+
+        activity.Should().NotBeNull("A successful publish should have been recorded");
+        activity.Transport.Should().Be(PublishTransport.Sns);
+        activity.LastPublishedAt.Should().NotBeNull();
     }
 
     public async ValueTask InitializeAsync()

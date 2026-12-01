@@ -11,9 +11,6 @@ namespace TradeGatewayPublisher.IntegrationTests.PollingActivity;
 [Collection(NonParallelCollection.Name)]
 public class PollActivityStoreTests(IntegrationTestFixture fixture)
 {
-    private const string TopicArn = "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_ched_updates.fifo";
-    private const string TopicName = "trade_gateway_publisher_ched_updates";
-
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -27,7 +24,6 @@ public class PollActivityStoreTests(IntegrationTestFixture fixture)
         var document = await FindAsync(dataType);
         document.LastPolledAt.Should().Be(polledAt.UtcDateTime);
         document.LastRetrievedAt.Should().BeNull();
-        document.Topics.Should().BeEmpty();
     }
 
     [Fact]
@@ -45,23 +41,6 @@ public class PollActivityStoreTests(IntegrationTestFixture fixture)
         documents.Should().ContainSingle();
         documents[0].LastPolledAt.Should().Be(polledAt.UtcDateTime);
         documents[0].LastRetrievedAt.Should().Be(retrievedAt.UtcDateTime);
-    }
-
-    [Fact]
-    public async Task RecordPublishFailedAsync_AfterPublish_KeepsPublishTimestampAndStripsFifo()
-    {
-        var dataType = UniqueDataType();
-        var publishedAt = new DateTimeOffset(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
-        var failedAt = publishedAt.AddMinutes(5);
-
-        var store = CreateStore();
-        await store.RecordPublishedAsync(dataType, TopicArn, publishedAt, Ct);
-        await store.RecordPublishFailedAsync(dataType, TopicArn, failedAt, Ct);
-
-        var document = await FindAsync(dataType);
-        document.Topics.Should().ContainKey(TopicName);
-        document.Topics[TopicName].LastPublishedAt.Should().Be(publishedAt.UtcDateTime);
-        document.Topics[TopicName].LastFailedAt.Should().Be(failedAt.UtcDateTime);
     }
 
     [Fact]
