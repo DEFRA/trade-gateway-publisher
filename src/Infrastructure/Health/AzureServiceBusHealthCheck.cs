@@ -11,22 +11,23 @@ namespace Infrastructure.Health
         ILogger<AzureServiceBusHealthCheck> logger
     ) : IHealthCheck
     {
-        public Task<HealthCheckResult> CheckHealthAsync(
+        public async Task<HealthCheckResult> CheckHealthAsync(
             HealthCheckContext context,
-            CancellationToken cancellationToken = new CancellationToken()
+            CancellationToken cancellationToken = default
         )
         {
             try
             {
-                _ = serviceBusSender.CreateClient(topicName);
-                return Task.FromResult(HealthCheckResult.Healthy());
+                var sender = serviceBusSender.CreateClient(topicName);
+                using var _ = await sender.CreateMessageBatchAsync(cancellationToken);
+                return HealthCheckResult.Healthy();
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Healthcheck failed on topic {TopicName}", topicName);
             }
 
-            return Task.FromResult(new HealthCheckResult(HealthStatus.Unhealthy));
+            return new HealthCheckResult(HealthStatus.Unhealthy);
         }
     }
 }

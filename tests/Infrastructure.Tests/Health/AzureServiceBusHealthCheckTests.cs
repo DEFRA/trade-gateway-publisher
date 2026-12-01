@@ -23,9 +23,12 @@ public class AzureServiceBusHealthCheckTests
     }
 
     [Fact]
-    public async Task CheckHealthAsync_returns_healthy_when_client_created_successfully()
+    public async Task CheckHealthAsync_returns_healthy_when_batch_created_successfully()
     {
-        _factory.CreateClient("test-topic").Returns(Substitute.For<ServiceBusSender>());
+        var sender = Substitute.For<ServiceBusSender>();
+        sender.CreateMessageBatchAsync(Arg.Any<CancellationToken>()).Returns((ServiceBusMessageBatch)null!); // ServiceBusMessageBatch is an internal constructor - if connectivity is broken we get an exception so this is fine
+
+        _factory.CreateClient("test-topic").Returns(sender);
 
         var result = await _sut.CheckHealthAsync(new HealthCheckContext());
 
@@ -33,9 +36,14 @@ public class AzureServiceBusHealthCheckTests
     }
 
     [Fact]
-    public async Task CheckHealthAsync_returns_unhealthy_when_client_creation_throws()
+    public async Task CheckHealthAsync_returns_unhealthy_when_batch_creation_throws()
     {
-        _factory.CreateClient("test-topic").Throws(new InvalidOperationException("connection failed"));
+        var sender = Substitute.For<ServiceBusSender>();
+        sender
+            .CreateMessageBatchAsync(Arg.Any<CancellationToken>())
+            .AsTask()
+            .Throws(new InvalidOperationException("connection failed"));
+        _factory.CreateClient("test-topic").Returns(sender);
 
         var result = await _sut.CheckHealthAsync(new HealthCheckContext());
 
@@ -43,13 +51,15 @@ public class AzureServiceBusHealthCheckTests
     }
 
     [Fact]
-    public async Task CheckHealthAsync_logs_error_when_client_creation_throws()
+    public async Task CheckHealthAsync_logs_when_batch_creation_throws()
     {
         var exception = new InvalidOperationException("connection failed");
-        _factory.CreateClient("test-topic").Throws(exception);
+        var sender = Substitute.For<ServiceBusSender>();
+        sender.CreateMessageBatchAsync(Arg.Any<CancellationToken>()).AsTask().Throws(exception);
+        _factory.CreateClient("test-topic").Returns(sender);
 
         await _sut.CheckHealthAsync(new HealthCheckContext());
 
-        _logger.ReceivedWithAnyArgs(1).Log<object>(LogLevel.Warning, default, default!, exception, default!);
+        _logger.ReceivedWithAnyArgs(1).Log<object>(default, default, default!, default, default!);
     }
 }
