@@ -101,5 +101,10 @@ public class PublishActivityMiddlewareTests
     private PublishActivityMiddleware CreateSut() => new(_store, NullLogger<PublishActivityMiddleware>.Instance);
 
     private static PublishContext Context(string topicName) =>
-        new() { TopicName = topicName, MessageBody = "{}", Headers = [], };
+        new()
+        {
+            TopicName = topicName,
+            MessageBody = "{}",
+            Headers = [],
+        };
 }
