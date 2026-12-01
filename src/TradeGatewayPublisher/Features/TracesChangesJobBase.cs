@@ -41,6 +41,7 @@ public abstract class TracesChangesJobBase<TItem>(
         var hasMoreUpdates = true;
         var offset = 0;
         var changesFoundCount = 0;
+        var publishedTopics = new HashSet<string>(StringComparer.Ordinal);
 
         do
         {
@@ -69,12 +70,29 @@ public abstract class TracesChangesJobBase<TItem>(
                 foreach (var update in page.Items)
                 {
                     // Publish each update to SNS - this could prob become a batch
-                    await snsPublisher.PublishAsync(
-                        topicArn,
-                        update.ToJson(),
-                        cancellationToken: cancellationToken,
-                        duplicationId: GetId(update)
-                    );
+                    try
+                    {
+                        await snsPublisher.PublishAsync(
+                            topicArn,
+                            update.ToJson(),
+                            cancellationToken: cancellationToken,
+                            duplicationId: GetId(update)
+                        );
+                    }
+                    catch (Exception) when (DataType is not null)
+                    {
+                        await activityStore.RecordPublishFailedAsync(
+                            DataType,
+                            topicArn,
+                            watermark.Now,
+                            cancellationToken
+                        );
+                        throw;
+                    }
+
+                    if (DataType is not null && publishedTopics.Add(topicArn))
+                        await activityStore.RecordPublishedAsync(DataType, topicArn, watermark.Now, cancellationToken);
+
                     logger.LogInformation("Published {Source} {Id} to {Topic}", SourceTag, GetId(update), topicArn);
                     changesFoundCount++;
                 }

@@ -44,11 +44,17 @@ public class TracesIntraChangesJobTests
         {
             new DefraUNVTDINTRASummaryProfileItem
             {
-                Id = "1", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
+                Id = "1",
+                Origin = "Origin",
+                Created = DateTime.UtcNow,
+                Updated = DateTime.UtcNow,
             },
             new DefraUNVTDINTRASummaryProfileItem
             {
-                Id = "2", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
+                Id = "2",
+                Origin = "Origin",
+                Created = DateTime.UtcNow,
+                Updated = DateTime.UtcNow,
             },
         };
 
@@ -56,7 +62,10 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = updates, HasMore = true, Offset = 0, PageSize = 100,
+                Items = updates,
+                HasMore = true,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -75,7 +84,10 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                Items = [],
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -115,7 +127,10 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                Items = [],
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -160,7 +175,10 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                Items = [],
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -229,7 +247,10 @@ public class TracesIntraChangesJobTests
                     new HttpResponseMessage(HttpStatusCode.OK),
                     new DefraUNVTDINTRASummaryProfile
                     {
-                        Items = [.. list], HasMore = true, Offset = 0, PageSize = 100,
+                        Items = [.. list],
+                        HasMore = true,
+                        Offset = 0,
+                        PageSize = 100,
                     },
                     new RefitSettings()
                 );
@@ -251,7 +272,10 @@ public class TracesIntraChangesJobTests
                         new HttpResponseMessage(HttpStatusCode.OK),
                         new DefraUNVTDINTRASummaryProfile
                         {
-                            Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                            Items = [],
+                            HasMore = false,
+                            Offset = 0,
+                            PageSize = 100,
                         },
                         new RefitSettings()
                     )
@@ -285,7 +309,10 @@ public class TracesIntraChangesJobTests
                         new HttpResponseMessage(HttpStatusCode.OK),
                         new DefraUNVTDINTRASummaryProfile
                         {
-                            Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                            Items = [],
+                            HasMore = false,
+                            Offset = 0,
+                            PageSize = 100,
                         },
                         new RefitSettings()
                     )
