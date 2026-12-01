@@ -363,8 +363,6 @@ These are exposed in the healthcheck/all endpoint
 
 ## Health check
 
-Registered as `polling` with the `extended` tag, so it appears on `/health/all` and not on `/health`.
-
 ```json
 "polling": {
   "status": "Healthy",
