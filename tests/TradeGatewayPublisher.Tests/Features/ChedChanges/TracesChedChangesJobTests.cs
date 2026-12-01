@@ -46,11 +46,17 @@ public class TracesChedChangesJobTests
         {
             new DefraUNVTDCHEDSummaryProfileItem
             {
-                Id = "1", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
+                Id = "1",
+                Origin = "Origin",
+                Created = DateTime.UtcNow,
+                Updated = DateTime.UtcNow,
             },
             new DefraUNVTDCHEDSummaryProfileItem
             {
-                Id = "2", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
+                Id = "2",
+                Origin = "Origin",
+                Created = DateTime.UtcNow,
+                Updated = DateTime.UtcNow,
             },
         };
 
@@ -58,7 +64,10 @@ public class TracesChedChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDCHEDSummaryProfile
             {
-                Items = updates, HasMore = true, Offset = 0, PageSize = 100,
+                Items = updates,
+                HasMore = true,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -71,7 +80,10 @@ public class TracesChedChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDCHEDSummaryProfile
             {
-                Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                Items = [],
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -110,7 +122,10 @@ public class TracesChedChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDCHEDSummaryProfile
             {
-                Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                Items = [],
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -155,7 +170,10 @@ public class TracesChedChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDCHEDSummaryProfile
             {
-                Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                Items = [],
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
@@ -224,7 +242,10 @@ public class TracesChedChangesJobTests
                     new HttpResponseMessage(HttpStatusCode.OK),
                     new DefraUNVTDCHEDSummaryProfile
                     {
-                        Items = [.. list], HasMore = true, Offset = 0, PageSize = 100,
+                        Items = [.. list],
+                        HasMore = true,
+                        Offset = 0,
+                        PageSize = 100,
                     },
                     new RefitSettings()
                 );
@@ -246,7 +267,10 @@ public class TracesChedChangesJobTests
                         new HttpResponseMessage(HttpStatusCode.OK),
                         new DefraUNVTDCHEDSummaryProfile
                         {
-                            Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                            Items = [],
+                            HasMore = false,
+                            Offset = 0,
+                            PageSize = 100,
                         },
                         new RefitSettings()
                     )
@@ -291,7 +315,10 @@ public class TracesChedChangesJobTests
                     ChedResponse([
                         new DefraUNVTDCHEDSummaryProfileItem
                         {
-                            Id = "1", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
+                            Id = "1",
+                            Origin = "Origin",
+                            Created = DateTime.UtcNow,
+                            Updated = DateTime.UtcNow,
                         },
                     ])
                 )
@@ -348,6 +375,105 @@ public class TracesChedChangesJobTests
         activityStore.Document.Topics["trade_gateway_publisher_ched_updates"].LastPublishedAt.Should().Be(retrievedAt);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordJustOnePublish_ForMultipleChanges()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([ChedSummary("1"), ChedSummary("2")])));
+
+        await _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await _activityStore
+            .Received(1)
+            .RecordPublishedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordAFailure_AndThenRethrow()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([ChedSummary("1")])));
+
+        _sns.PublishAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<Dictionary<string, string>>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromException(new InvalidOperationException("publish failed")));
+
+        var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
+        await _activityStore
+            .Received(1)
+            .RecordPublishFailedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
+        await _activityStore
+            .DidNotReceive()
+            .RecordPublishedAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<DateTimeOffset>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordASuccessfulPublish_AndAFailure()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([ChedSummary("1"), ChedSummary("2")])));
+
+        var publishCount = 0;
+
+        _sns.PublishAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<Dictionary<string, string>>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(_ =>
+                ++publishCount == 1
+                    ? Task.CompletedTask
+                    : Task.FromException(new InvalidOperationException("publish failed"))
+            );
+
+        var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
+        await _activityStore
+            .Received(1)
+            .RecordPublishedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
+        await _activityStore
+            .Received(1)
+            .RecordPublishFailedAsync("CHED", _options.Value.ChedInternalTopicArn, now, Arg.Any<CancellationToken>());
+    }
+
+    private static DefraUNVTDCHEDSummaryProfileItem ChedSummary(string id) =>
+        new()
+        {
+            Id = id,
+            Origin = "Origin",
+            Created = DateTime.UtcNow,
+            Updated = DateTime.UtcNow,
+        };
+
     private sealed class RecordingPollActivityStore(PollActivityEntity document) : IPollActivityStore
     {
         public PollActivityEntity Document { get; } = document;
@@ -400,7 +526,10 @@ public class TracesChedChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDCHEDSummaryProfile
             {
-                Items = items, HasMore = false, Offset = 0, PageSize = 100,
+                Items = items,
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
             },
             new RefitSettings()
         );
