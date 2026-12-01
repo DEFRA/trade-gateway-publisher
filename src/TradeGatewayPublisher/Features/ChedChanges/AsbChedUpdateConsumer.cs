@@ -26,12 +26,15 @@ namespace TradeGatewayPublisher.Features.ChedChanges
                 )
                 .Select(chedAsbPublishOption => chedAsbPublishOption.PublishKey);
 
-            var publishTopics = options
-                .Value.ChedTopics.Where(chedTopic => publishKeys.Contains(chedTopic.PublishKey));
+            var publishTopics = options.Value.ChedTopics.Where(chedTopic => publishKeys.Contains(chedTopic.PublishKey));
 
             foreach (var publishTopic in publishTopics)
             {
-                logger.LogInformation("Publishing CHED event {Id} to ASB topic {Topic}", eventId, publishTopic.TopicName);
+                logger.LogInformation(
+                    "Publishing CHED event {Id} to ASB topic {Topic}",
+                    eventId,
+                    publishTopic.TopicName
+                );
 
                 // Placeholder deduplication id — see "Message Deduplication" in README.md
                 await asbPublisher.PublishAsync(
@@ -43,7 +46,11 @@ namespace TradeGatewayPublisher.Features.ChedChanges
                     cancellationToken: cancellationToken
                 );
 
-                logger.LogInformation("Published CHED event {Id} to ASB topic {Topic}", eventId, publishTopic.TopicName);
+                logger.LogInformation(
+                    "Published CHED event {Id} to ASB topic {Topic}",
+                    eventId,
+                    publishTopic.TopicName
+                );
             }
         }
     }
