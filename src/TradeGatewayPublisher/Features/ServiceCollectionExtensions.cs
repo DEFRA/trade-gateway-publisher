@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Defra.TradeImports.Messaging.Extensions;
 using TradeGatewayPublisher.Config;
 using TradeGatewayPublisher.Features.ChedChanges;
@@ -5,6 +6,7 @@ using TradeGatewayPublisher.Features.IntraChanges;
 
 namespace TradeGatewayPublisher.Features;
 
+[ExcludeFromCodeCoverage]
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddAsbPublishingConsumers(
