@@ -72,6 +72,10 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IMongoDatabase>().GetCollection<PollActivityEntity>("poll_activity")
         );
 
+        services.AddSingleton<IMongoCollection<PublishActivityEntity>>(sp =>
+            sp.GetRequiredService<IMongoDatabase>().GetCollection<PublishActivityEntity>("publish_activity")
+        );
+
         return services;
     }
 }
