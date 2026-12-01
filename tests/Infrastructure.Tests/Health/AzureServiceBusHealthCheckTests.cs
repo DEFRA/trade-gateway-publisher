@@ -26,9 +26,8 @@ public class AzureServiceBusHealthCheckTests
     public async Task CheckHealthAsync_returns_healthy_when_batch_created_successfully()
     {
         var sender = Substitute.For<ServiceBusSender>();
-        sender
-            .CreateMessageBatchAsync(Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<ServiceBusMessageBatch>((ServiceBusMessageBatch)null!));
+        sender.CreateMessageBatchAsync(Arg.Any<CancellationToken>()).Returns((ServiceBusMessageBatch)null!); // ServiceBusMessageBatch is an internal constructor - if connectivity is broken we get an exception so this is fine
+
         _factory.CreateClient("test-topic").Returns(sender);
 
         var result = await _sut.CheckHealthAsync(new HealthCheckContext());
@@ -42,6 +41,7 @@ public class AzureServiceBusHealthCheckTests
         var sender = Substitute.For<ServiceBusSender>();
         sender
             .CreateMessageBatchAsync(Arg.Any<CancellationToken>())
+            .AsTask()
             .Throws(new InvalidOperationException("connection failed"));
         _factory.CreateClient("test-topic").Returns(sender);
 
@@ -55,7 +55,7 @@ public class AzureServiceBusHealthCheckTests
     {
         var exception = new InvalidOperationException("connection failed");
         var sender = Substitute.For<ServiceBusSender>();
-        sender.CreateMessageBatchAsync(Arg.Any<CancellationToken>()).Throws(exception);
+        sender.CreateMessageBatchAsync(Arg.Any<CancellationToken>()).AsTask().Throws(exception);
         _factory.CreateClient("test-topic").Returns(sender);
 
         await _sut.CheckHealthAsync(new HealthCheckContext());
