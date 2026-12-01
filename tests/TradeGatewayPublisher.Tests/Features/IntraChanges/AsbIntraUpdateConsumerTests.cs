@@ -65,7 +65,7 @@ public class AsbIntraUpdateConsumerTests
 
         var sut = new AsbIntraUpdateConsumer(_asbPublisher, options, _logger, consumerOptions);
 
-        var ctx = CreateContext("msg-1");
+        var ctx = CreateContext("msg-1", "internal-intra-stream-asb-queue-url-1");
 
         await sut.ConsumeAsync(ctx, CancellationToken.None);
 

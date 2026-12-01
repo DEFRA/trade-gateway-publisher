@@ -16,11 +16,11 @@ namespace TradeGatewayPublisher.Tests
                 {
                     IntraTopics = new[]
                     {
-                        new PublishTopic { PublishKey = "Test", TopicName = "intra-topic", MessageTtl = intraMessageTtl },
+                        new PublishTopic { PublishKey = "Test1", TopicName = "intra-topic", MessageTtl = intraMessageTtl },
                     },
                     ChedTopics = new[]
                     {
-                        new PublishTopic { PublishKey = "Test", TopicName = "ched-topic", MessageTtl = chedMessageTtl },
+                        new PublishTopic { PublishKey = "Test1", TopicName = "ched-topic", MessageTtl = chedMessageTtl },
                     },
                     ClassificationTreeNode = new ServiceBusTopic { TopicName = "classificationtreenode-topic", MessageTtl = classificationTreeNodeMessageTtl, },
                     ConnectionString = "Endpoint=sb://127.0.0.1;",
@@ -51,7 +51,7 @@ namespace TradeGatewayPublisher.Tests
                     {
                         new AsbPublishOption
                         {
-                            PublishKey = "Test",
+                            PublishKey = "Test1",
                             QueueUrlForAsb = "internal-intra-stream-asb-queue-url",
                         },
                     },
@@ -60,7 +60,7 @@ namespace TradeGatewayPublisher.Tests
                     {
                         new AsbPublishOption
                         {
-                            PublishKey = "Test",
+                            PublishKey = "Test1",
                             QueueUrlForAsb = "internal-ched-stream-asb-queue-url",
                         },
                     },

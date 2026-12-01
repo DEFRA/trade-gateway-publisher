@@ -65,7 +65,7 @@ public class AsbChedUpdateConsumerTests
 
         var sut = new AsbChedUpdateConsumer(_asbPublisher, options, _logger, consumerOptions);
 
-        var ctx = CreateContext("msg-ched");
+        var ctx = CreateContext("msg-ched", "internal-ched-stream-asb-queue-url-1");
 
         await sut.ConsumeAsync(ctx, CancellationToken.None);
 
@@ -84,7 +84,7 @@ public class AsbChedUpdateConsumerTests
     [Fact]
     public async Task ConsumeAsync_should_publish_to_corresponding_service_bus_with_same_publishkey()
     {
-        var options = TestTracesOptions.TracesServiceBusOptions();
+        var options = TestTracesOptions.MultiTopicTracesServiceBusOptions;
         var consumerOptions = TestTracesOptions.MultiTopicTracesUpdateConsumerOptions;
 
         var ctx1 = CreateContext("msg-1", "internal-ched-stream-asb-queue-url-1");
