@@ -1,5 +1,6 @@
 using Defra.TradeImports.Messaging.Publishing;
 using Infrastructure;
+using Infrastructure.Activity;
 using Microsoft.Extensions.Options;
 using Trade.Gateway.Api.Client.Clients;
 using Trade.Gateway.Api.Contract.Certificate;
@@ -10,13 +11,16 @@ namespace TradeGatewayPublisher.Features.ChedChanges;
 public sealed class TracesChedChangesJob(
     ITracesGatewayChedClient tracesGateway,
     ISnsPublisher snsPublisher,
+    IPollActivityStore activityStore,
     IOptions<TracesUpdatePublisherOptions> options,
     ILogger<TracesChedChangesJob> logger
-) : TracesChangesJobBase<DefraUNVTDCHEDSummaryProfileItem>(snsPublisher, logger)
+) : TracesChangesJobBase<DefraUNVTDCHEDSummaryProfileItem>(snsPublisher, activityStore, logger)
 {
     public override string Name => "TracesChedChangesJob";
 
     protected override string SourceTag => "CHED";
+
+    protected override string DataType => "CHED";
 
     protected override string GetTopicArn() => options.Value.ChedInternalTopicArn;
 

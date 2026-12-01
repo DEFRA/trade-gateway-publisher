@@ -345,7 +345,7 @@ Infrastructure.Watermark
 
 ## Overview
 
-Records when the TRACES was last successfully polled and when data was last successfully retrieved, by the data type, plus the outcome of publishing to each topic.
+Records when the TRACES was last successfully polled, when data was last successfully retrieved, and when a poll last failed, by the data type, plus the outcome of publishing to each topic.
 These are exposed in the healthcheck/all endpoint
 
 ## Storage
@@ -357,6 +357,7 @@ These are exposed in the healthcheck/all endpoint
 |---|---|
 | `lastPolledAt` | When the last poll ran that completed successfully, whether or not it returned records. |
 | `lastRetrievedAt` | When the last poll ran that returned one or more records. |
+| `lastFailedAt` | When the last poll failed to fetch from TRACES. |
 | `topics.<name>.lastPublishedAt` | Last successful publish to that topic. |
 | `topics.<name>.lastFailedAt` | Last failed publish to that topic. |
 
@@ -371,6 +372,7 @@ Registered as `polling` with the `extended` tag, so it appears on `/health/all` 
     "ched": {
       "lastPolledAt": "2026-11-30T13:05:00Z",
       "lastRetrievedAt": "2026-11-30T13:04:00Z",
+      "lastFailedAt": null,
       "topics": {
         "trade_gateway_publisher_ched_updates": {
           "lastPublishedAt": "2026-11-30T13:04:00Z",

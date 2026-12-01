@@ -2,6 +2,7 @@ using System.Net;
 using AwesomeAssertions;
 using Defra.TradeImports.Messaging;
 using Defra.TradeImports.Messaging.Publishing;
+using Infrastructure.Activity;
 using Infrastructure.Scheduler;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -18,12 +19,19 @@ public class TracesIntraChangesJobTests
 {
     private readonly ITracesGatewayIntraClient _gateway = Substitute.For<ITracesGatewayIntraClient>();
     private readonly ISnsPublisher _sns = Substitute.For<ISnsPublisher>();
+    private readonly IPollActivityStore _activityStore = Substitute.For<IPollActivityStore>();
     private readonly TracesIntraChangesJob _sut;
     private readonly IOptions<TracesUpdatePublisherOptions> _options = TestTracesOptions.TracesUpdatePublisherOptions;
 
     public TracesIntraChangesJobTests()
     {
-        _sut = new TracesIntraChangesJob(_gateway, _sns, _options, NullLogger<TracesIntraChangesJob>.Instance);
+        _sut = new TracesIntraChangesJob(
+            _gateway,
+            _sns,
+            _activityStore,
+            _options,
+            NullLogger<TracesIntraChangesJob>.Instance
+        );
     }
 
     [Fact]
@@ -36,17 +44,11 @@ public class TracesIntraChangesJobTests
         {
             new DefraUNVTDINTRASummaryProfileItem
             {
-                Id = "1",
-                Origin = "Origin",
-                Created = DateTime.UtcNow,
-                Updated = DateTime.UtcNow,
+                Id = "1", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
             },
             new DefraUNVTDINTRASummaryProfileItem
             {
-                Id = "2",
-                Origin = "Origin",
-                Created = DateTime.UtcNow,
-                Updated = DateTime.UtcNow,
+                Id = "2", Origin = "Origin", Created = DateTime.UtcNow, Updated = DateTime.UtcNow,
             },
         };
 
@@ -54,10 +56,7 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = updates,
-                HasMore = true,
-                Offset = 0,
-                PageSize = 100,
+                Items = updates, HasMore = true, Offset = 0, PageSize = 100,
             },
             new RefitSettings()
         );
@@ -76,10 +75,7 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = [],
-                HasMore = false,
-                Offset = 0,
-                PageSize = 100,
+                Items = [], HasMore = false, Offset = 0, PageSize = 100,
             },
             new RefitSettings()
         );
@@ -119,10 +115,7 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = [],
-                HasMore = false,
-                Offset = 0,
-                PageSize = 100,
+                Items = [], HasMore = false, Offset = 0, PageSize = 100,
             },
             new RefitSettings()
         );
@@ -167,10 +160,7 @@ public class TracesIntraChangesJobTests
             new HttpResponseMessage(HttpStatusCode.OK),
             new DefraUNVTDINTRASummaryProfile
             {
-                Items = [],
-                HasMore = false,
-                Offset = 0,
-                PageSize = 100,
+                Items = [], HasMore = false, Offset = 0, PageSize = 100,
             },
             new RefitSettings()
         );
@@ -239,10 +229,7 @@ public class TracesIntraChangesJobTests
                     new HttpResponseMessage(HttpStatusCode.OK),
                     new DefraUNVTDINTRASummaryProfile
                     {
-                        Items = [.. list],
-                        HasMore = true,
-                        Offset = 0,
-                        PageSize = 100,
+                        Items = [.. list], HasMore = true, Offset = 0, PageSize = 100,
                     },
                     new RefitSettings()
                 );
@@ -264,10 +251,7 @@ public class TracesIntraChangesJobTests
                         new HttpResponseMessage(HttpStatusCode.OK),
                         new DefraUNVTDINTRASummaryProfile
                         {
-                            Items = [],
-                            HasMore = false,
-                            Offset = 0,
-                            PageSize = 100,
+                            Items = [], HasMore = false, Offset = 0, PageSize = 100,
                         },
                         new RefitSettings()
                     )
@@ -279,6 +263,38 @@ public class TracesIntraChangesJobTests
 
         // Assert
         callOffsets.Should().ContainInOrder(0, 100);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordAPoll_WithITAHC()
+    {
+        var now = new DateTimeOffset(2026, 11, 30, 13, 5, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindIntraUpdates(
+                Arg.Any<DateTimeOffset>(),
+                Arg.Any<DateTimeOffset>(),
+                100,
+                0,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Task.FromResult(
+                    new ApiResponse<DefraUNVTDINTRASummaryProfile>(
+                        new HttpResponseMessage(HttpStatusCode.OK),
+                        new DefraUNVTDINTRASummaryProfile
+                        {
+                            Items = [], HasMore = false, Offset = 0, PageSize = 100,
+                        },
+                        new RefitSettings()
+                    )
+                )
+            );
+
+        await _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await _activityStore.Received(1).RecordPolledAsync("ITAHC", now, Arg.Any<CancellationToken>());
     }
 
     private static JobContext CreateContext(WatermarkContext? watermark = null)
