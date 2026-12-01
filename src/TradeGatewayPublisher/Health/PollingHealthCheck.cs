@@ -20,7 +20,8 @@ public class PollingHealthCheck(IServiceScopeFactory scopeFactory) : IHealthChec
         return HealthCheckResult.Healthy(
             data: rows.ToDictionary(
                 row => row.Id,
-                object (row) => new PollingActivityView(row.LastPolledAt, row.LastRetrievedAt, row.Topics)
+                object (row) =>
+                    new PollingActivityView(row.LastPolledAt, row.LastRetrievedAt, row.LastFailedAt, row.Topics)
             )
         );
     }
@@ -28,6 +29,7 @@ public class PollingHealthCheck(IServiceScopeFactory scopeFactory) : IHealthChec
     public sealed record PollingActivityView(
         DateTime? LastPolledAt,
         DateTime? LastRetrievedAt,
+        DateTime? LastFailedAt,
         Dictionary<string, TopicActivity> Topics
     );
 }

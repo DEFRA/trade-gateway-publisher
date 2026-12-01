@@ -64,6 +64,23 @@ public class PollActivityStoreTests(IntegrationTestFixture fixture)
         document.Topics[TopicName].LastFailedAt.Should().Be(failedAt.UtcDateTime);
     }
 
+    [Fact]
+    public async Task RecordPollFailedAsync_AfterPoll_KeepsPollTimestamps()
+    {
+        var dataType = UniqueDataType();
+        var polledAt = new DateTimeOffset(2026, 11, 27, 10, 15, 0, TimeSpan.Zero);
+        var failedAt = polledAt.AddMinutes(5);
+
+        var store = CreateStore();
+        await store.RecordPolledAsync(dataType, polledAt, Ct);
+        await store.RecordPollFailedAsync(dataType, failedAt, Ct);
+
+        var document = await FindAsync(dataType);
+        document.LastPolledAt.Should().Be(polledAt.UtcDateTime);
+        document.LastFailedAt.Should().Be(failedAt.UtcDateTime);
+        document.LastRetrievedAt.Should().BeNull();
+    }
+
     private static string UniqueDataType() => $"dataType-{Guid.NewGuid():N}";
 
     private PollActivityStore CreateStore() => new(Collection, NullLogger<PollActivityStore>.Instance);

@@ -19,6 +19,7 @@ public class PollingHealthCheckTests
     {
         var polledAt = new DateTime(2026, 11, 27, 10, 15, 0, DateTimeKind.Utc);
         var retrievedAt = polledAt.AddMinutes(1);
+        var failedAt = polledAt.AddMinutes(-2);
         _store
             .GetAllAsync(Arg.Any<CancellationToken>())
             .Returns(
@@ -28,6 +29,7 @@ public class PollingHealthCheckTests
                         Id = "CHED",
                         LastPolledAt = polledAt,
                         LastRetrievedAt = retrievedAt,
+                        LastFailedAt = failedAt,
                         Topics = new Dictionary<string, TopicActivity>
                         {
                             ["trade_gateway_publisher_ched_updates"] = new() { LastPublishedAt = polledAt },
@@ -45,6 +47,7 @@ public class PollingHealthCheckTests
         var ched = (PollingHealthCheck.PollingActivityView)result.Data["CHED"];
         ched.LastPolledAt.Should().Be(polledAt);
         ched.LastRetrievedAt.Should().Be(retrievedAt);
+        ched.LastFailedAt.Should().Be(failedAt);
         ched.Topics.Should().ContainKey("trade_gateway_publisher_ched_updates");
         ched.Topics["trade_gateway_publisher_ched_updates"].LastPublishedAt.Should().Be(polledAt);
     }

@@ -11,6 +11,8 @@ public sealed class PollActivityEntity : IDataEntity
 
     public DateTime? LastRetrievedAt { get; set; }
 
+    public DateTime? LastFailedAt { get; set; }
+
     public Dictionary<string, TopicActivity> Topics { get; set; } = [];
 }
 

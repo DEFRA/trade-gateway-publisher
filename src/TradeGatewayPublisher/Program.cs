@@ -127,7 +127,7 @@ static void ConfigureAppServices(IServiceCollection services, IConfiguration con
         .ValidateDataAnnotations()
         .ValidateOnStart();
 
-    services.AddScoped<IPollActivityStore, PollActivityStore>();
+    services.AddSingleton<IPollActivityStore, PollActivityStore>();
     services.AddScoped<IJobMiddleware, JobLeaseMiddleware>();
     services.AddScoped<IJobMiddleware, JobRetryMiddleware>();
     services.AddScoped<IJobMiddleware, JobMetricsMiddleware>();

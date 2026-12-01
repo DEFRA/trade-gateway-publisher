@@ -8,6 +8,8 @@ public interface IPollActivityStore
 
     Task RecordRetrievedAsync(string dataType, DateTimeOffset at, CancellationToken cancellationToken = default);
 
+    Task RecordPollFailedAsync(string dataType, DateTimeOffset at, CancellationToken cancellationToken = default);
+
     Task RecordPublishedAsync(
         string dataType,
         string topicName,

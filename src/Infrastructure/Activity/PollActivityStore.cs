@@ -18,6 +18,12 @@ public sealed class PollActivityStore(
         CancellationToken cancellationToken = default
     ) => SetAsync(dataType, "lastRetrievedAt", at, cancellationToken);
 
+    public Task RecordPollFailedAsync(
+        string dataType,
+        DateTimeOffset at,
+        CancellationToken cancellationToken = default
+    ) => SetAsync(dataType, "lastFailedAt", at, cancellationToken);
+
     public Task RecordPublishedAsync(
         string dataType,
         string topicName,
