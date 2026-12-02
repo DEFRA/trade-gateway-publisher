@@ -159,11 +159,11 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
         _logCapture = TestOutputHelperSink.Capture(testOutputHelper);
 
         await WireMockStubber.ResetAsync(fixture.Factory.WireMockBaseUrl);
-        await WireMockStubber.StubIntrasAsync(fixture.Factory.WireMockBaseUrl, _intraId, CancellationToken.None);
-
         await fixture.DeleteDatabaseAsync();
         await fixture.AmazonSqs.PurgeQueueAsync(fixture.TestIntraQueueUrl);
         await Task.Delay(TimeSpan.FromSeconds(1));
+
+        await WireMockStubber.StubIntrasAsync(fixture.Factory.WireMockBaseUrl, _intraId, CancellationToken.None);
     }
 
     public async ValueTask DisposeAsync()

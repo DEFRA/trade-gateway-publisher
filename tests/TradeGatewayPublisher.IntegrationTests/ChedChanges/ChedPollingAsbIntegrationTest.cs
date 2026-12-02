@@ -159,11 +159,11 @@ public class ChedPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITest
         _logCapture = TestOutputHelperSink.Capture(testOutputHelper);
 
         await WireMockStubber.ResetAsync(fixture.Factory.WireMockBaseUrl);
-        await WireMockStubber.StubChedsAsync(fixture.Factory.WireMockBaseUrl, ChedId, CancellationToken.None);
-
         await fixture.DeleteDatabaseAsync();
         await fixture.AmazonSqs.PurgeQueueAsync(fixture.TestChedQueueUrl);
         await Task.Delay(TimeSpan.FromSeconds(1));
+
+        await WireMockStubber.StubChedsAsync(fixture.Factory.WireMockBaseUrl, ChedId, CancellationToken.None);
     }
 
     public async ValueTask DisposeAsync()

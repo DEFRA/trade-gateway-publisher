@@ -44,11 +44,25 @@ public class ChedPollingSnsIntegrationTest(IntegrationTestFixture fixture, ITest
         received.Should().BeTrue("The Ched polling job should have polled Traces and published to SNS within 120s");
 
         var activityStore = fixture.Factory.Services.GetRequiredService<IPublishActivityStore>();
-        var activity = (await activityStore.GetAllAsync(cancellationToken)).SingleOrDefault(x =>
+
+        var recorded = await WaitHelper.WaitUntilAsync(
+            () =>
+                activityStore
+                    .GetAllAsync(cancellationToken)
+                    .GetAwaiter()
+                    .GetResult()
+                    .Any(x => x is { Id: "trade_gateway_publisher_ched_stream_internal", LastPublishedAt: not null }),
+            TimeSpan.FromSeconds(10),
+            TimeSpan.FromMilliseconds(250),
+            cancellationToken
+        );
+
+        recorded.Should().BeTrue("A successful publish should have been recorded");
+
+        var activity = (await activityStore.GetAllAsync(cancellationToken)).Single(x =>
             x.Id == "trade_gateway_publisher_ched_stream_internal"
         );
 
-        activity.Should().NotBeNull("A successful publish should have been recorded");
         activity.Transport.Should().Be(PublishTransport.Sns);
         activity.LastPublishedAt.Should().NotBeNull();
     }
@@ -58,11 +72,11 @@ public class ChedPollingSnsIntegrationTest(IntegrationTestFixture fixture, ITest
         _logCapture = TestOutputHelperSink.Capture(testOutputHelper);
 
         await WireMockStubber.ResetAsync(fixture.Factory.WireMockBaseUrl);
-        await WireMockStubber.StubChedsAsync(fixture.Factory.WireMockBaseUrl, ChedId, CancellationToken.None);
-
         await fixture.DeleteDatabaseAsync();
         await fixture.AmazonSqs.PurgeQueueAsync(fixture.TestChedQueueUrl);
         await Task.Delay(TimeSpan.FromSeconds(1));
+
+        await WireMockStubber.StubChedsAsync(fixture.Factory.WireMockBaseUrl, ChedId, CancellationToken.None);
     }
 
     public async ValueTask DisposeAsync()
