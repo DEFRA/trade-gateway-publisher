@@ -98,6 +98,29 @@ public class PublishActivityMiddlewareTests
         await act.Should().NotThrowAsync();
     }
 
+    [Fact]
+    public async Task InvokeAsync_RecordingTheFailureFails_TheOriginalPublishExceptionIsRethrown()
+    {
+        _store
+            .RecordFailedAsync(
+                Arg.Any<PublishTransport>(),
+                Arg.Any<string>(),
+                Arg.Any<DateTimeOffset>(),
+                Arg.Any<CancellationToken>()
+            )
+            .ThrowsAsync(new InvalidOperationException("mongo is down"));
+
+        var act = () =>
+            CreateSut()
+                .InvokeAsync(
+                    Context(TopicArn),
+                    () => Task.FromException(new InvalidOperationException("publish failed")),
+                    Ct
+                );
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
+    }
+
     private PublishActivityMiddleware CreateSut() => new(_store, NullLogger<PublishActivityMiddleware>.Instance);
 
     private static PublishContext Context(string topicName) =>
