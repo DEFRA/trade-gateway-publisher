@@ -1,5 +1,7 @@
 using System.Data;
 using Infrastructure.Data.Entities;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using NSubstitute;
 
@@ -8,6 +10,8 @@ namespace Testing.Data;
 public sealed class FakeCollection<T>
     where T : IDataEntity
 {
+    private const string SetOperator = "$set";
+
     public readonly List<T> _items = [];
 
     public IMongoCollection<T> Collection { get; }
@@ -20,6 +24,7 @@ public sealed class FakeCollection<T>
         ConfigureReplace();
         ConfigureInsert();
         ConfigureDelete();
+        ConfigureUpdate();
     }
 
     public void Add(T item) => _items.Add(item);
@@ -32,16 +37,13 @@ public sealed class FakeCollection<T>
             .FindAsync(Arg.Any<FilterDefinition<T>>(), Arg.Any<FindOptions<T, T>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
-                T? match = default;
-                if (call.Arg<FilterDefinition<T>>() is ExpressionFilterDefinition<T> filterDefinition)
-                {
-                    var predicate = filterDefinition.Expression.Compile();
-                    match = _items.FirstOrDefault(predicate);
-                }
+                var filter = call.Arg<FilterDefinition<T>>();
+
+                var batch = filter is ExpressionFilterDefinition<T> filterDefinition
+                    ? _items.Where(filterDefinition.Expression.Compile()).ToArray()
+                    : _items.ToArray();
 
                 var cursor = Substitute.For<IAsyncCursor<T>>();
-
-                var batch = match is null ? Array.Empty<T>() : new[] { match };
 
                 cursor.Current.Returns(batch);
 
@@ -151,6 +153,77 @@ public sealed class FakeCollection<T>
                 }
 
                 return Substitute.For<DeleteResult>();
+            });
+    }
+
+    private void ConfigureUpdate()
+    {
+        Collection
+            .UpdateOneAsync(
+                Arg.Any<FilterDefinition<T>>(),
+                Arg.Any<UpdateDefinition<T>>(),
+                Arg.Any<UpdateOptions>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                var filter = call.Arg<FilterDefinition<T>>();
+                var update = call.Arg<UpdateDefinition<T>>();
+                var options = call.Arg<UpdateOptions>();
+
+                var serializer = BsonSerializer.LookupSerializer<T>();
+                var registry = BsonSerializer.SerializerRegistry;
+
+                var predicate = filter is ExpressionFilterDefinition<T> filterDefinition
+                    ? filterDefinition.Expression.Compile()
+                    : null;
+
+                var index = predicate is null ? -1 : _items.FindIndex(x => predicate(x));
+
+                if (index < 0 && !options.IsUpsert)
+                {
+                    return Task.FromResult(Substitute.For<UpdateResult>());
+                }
+
+                var document = index >= 0 ? _items[index].ToBsonDocument() : new BsonDocument();
+
+                if (index < 0)
+                {
+                    document["_id"] = filter.Render(new RenderArgs<T>(serializer, registry))["_id"];
+                }
+
+                var classMap = BsonClassMap.LookupClassMap(typeof(T));
+
+                foreach (
+                    var element in update.Render(new RenderArgs<T>(serializer, registry))[SetOperator].AsBsonDocument
+                )
+                {
+                    var member = classMap.AllMemberMaps.FirstOrDefault(x =>
+                        string.Equals(x.ElementName, element.Name, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(x.MemberInfo.Name, element.Name, StringComparison.OrdinalIgnoreCase)
+                    );
+
+                    document[member?.ElementName ?? element.Name] = element.Value;
+                }
+
+                var updated = BsonSerializer.Deserialize<T>(document);
+
+                if (index >= 0)
+                {
+                    _items[index] = updated;
+                }
+                else
+                {
+                    _items.Add(updated);
+                }
+
+                var result = Substitute.For<UpdateResult>();
+
+                result.IsAcknowledged.Returns(true);
+                result.MatchedCount.Returns(index >= 0 ? 1 : 0);
+                result.ModifiedCount.Returns(1);
+
+                return Task.FromResult(result);
             });
     }
 }
