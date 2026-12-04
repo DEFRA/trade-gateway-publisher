@@ -155,8 +155,5 @@ public static class ServiceCollectionExtensions
         }
 
         builder.AddTracesGateway(timeout: TimeSpan.FromSeconds(10), tags: [WebApplicationExtensions.Extended]);
-
-        builder.AddPolling(timeout: TimeSpan.FromSeconds(10), tags: [WebApplicationExtensions.Extended]);
-        builder.AddPublishing(timeout: TimeSpan.FromSeconds(10), tags: [WebApplicationExtensions.Extended]);
     }
 }

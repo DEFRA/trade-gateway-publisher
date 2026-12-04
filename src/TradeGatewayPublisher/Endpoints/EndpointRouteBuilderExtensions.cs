@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Defra.TradeImports.Messaging.Publishing;
 using Infrastructure;
+using Infrastructure.Activity;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Trade.Gateway.Api.Client.Clients;
@@ -34,6 +36,8 @@ public static class EndpointRouteBuilderExtensions
             .ProducesProblem(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        app.MapGet("health/activity", GetActivity).AllowAnonymous();
     }
 
     /// <param name="chedId"></param>
@@ -137,4 +141,47 @@ public static class EndpointRouteBuilderExtensions
             }
         );
     }
+
+    internal static async Task<Ok<ActivityResponse>> GetActivity(
+        [FromServices] IPollActivityStore pollActivityStore,
+        [FromServices] IPublishActivityStore publishActivityStore,
+        CancellationToken cancellationToken
+    )
+    {
+        var polling = (await pollActivityStore.GetAllAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Select(x => new PollActivityView(x.Id, x.LastPolledAt, x.LastRetrievedAt, x.LastFailedAt))
+            .ToList();
+
+        var publishing = (await publishActivityStore.GetAllAsync(cancellationToken))
+            .OrderBy(x => x.Id)
+            .Select(x => new PublishActivityView(
+                x.Id,
+                x.Transport.ToString().ToLowerInvariant(),
+                x.LastPublishedAt,
+                x.LastFailedAt
+            ))
+            .ToList();
+
+        return TypedResults.Ok(new ActivityResponse(polling, publishing));
+    }
+
+    internal sealed record ActivityResponse(
+        IReadOnlyList<PollActivityView> Polling,
+        IReadOnlyList<PublishActivityView> Publishing
+    );
+
+    internal sealed record PollActivityView(
+        string DataType,
+        DateTime? LastPolledAt,
+        DateTime? LastRetrievedAt,
+        DateTime? LastFailedAt
+    );
+
+    internal sealed record PublishActivityView(
+        string QueueOrTopicName,
+        string Transport,
+        DateTime? LastPublishedAt,
+        DateTime? LastFailedAt
+    );
 }
