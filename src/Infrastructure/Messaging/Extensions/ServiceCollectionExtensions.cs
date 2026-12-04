@@ -10,7 +10,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Microsoft.FeatureManagement;
 
 namespace Infrastructure.Messaging.Extensions;
 
@@ -66,15 +65,7 @@ public static class ServiceCollectionExtensions
         TracesServiceBusOptions tracesServiceBusOptions
     )
     {
-        // Ensure Entra options are available from the TracesServiceBus configuration
-        var entraOpts =
-            tracesServiceBusOptions.EntraOptions
-            ?? throw new InvalidOperationException(
-                "TracesServiceBus:EntraOptions must be configured when using Entra authentication"
-            );
-
-        // Register a named IOptions<EntraOptions> backed by the TracesServiceBus configuration
-        services.AddSingleton<IOptions<EntraOptions>>(Options.Create(entraOpts));
+        RegisterEntraOptions(services, tracesServiceBusOptions);
 
         services.AddSingleton<IAmazonSecurityTokenService>(sp => new AmazonSecurityTokenServiceClient());
 
@@ -85,43 +76,63 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TokenCredential, EntraTokenCredential>();
     }
 
+    private static void RegisterEntraOptions(
+        IServiceCollection services,
+        TracesServiceBusOptions tracesServiceBusOptions
+    )
+    {
+        foreach (var asbConnection in tracesServiceBusOptions.AsbConnections)
+        {
+            var entraOpts =
+                asbConnection.EntraOptions
+                ?? throw new InvalidOperationException(
+                    "TracesServiceBus:Connections:EntraOptions must be configured when using Entra authentication"
+                );
+
+            services.AddSingleton(Options.Create(entraOpts));
+        }
+    }
+
     private static void ConfigureAzureClients(
         AzureClientFactoryBuilder azureBuilder,
         TracesServiceBusOptions tracesServiceBusOptions,
         bool useSharedServiceBusKey
     )
     {
-        ServiceBusTopic[] topics =
+        PublishTopic[] topics =
         [
-            tracesServiceBusOptions.Ched,
-            tracesServiceBusOptions.Intra,
-            tracesServiceBusOptions.ClassificationTreeNode,
+            .. tracesServiceBusOptions.ChedTopics,
+            .. tracesServiceBusOptions.IntraTopics,
+            .. tracesServiceBusOptions.ClassificationTreeNodeTopics,
         ];
-        foreach (var topicName in topics.Select(topic => topic.TopicName))
+        foreach (var topic in topics)
         {
+            var asbConnection = tracesServiceBusOptions.AsbConnections.First(connection =>
+                connection.ConnectionKey == topic.ConnectionKey
+            );
+
             azureBuilder
                 .AddClient<ServiceBusClient, ServiceBusClientOptions>(
-                    (_, _, provider) =>
-                        CreateServiceBusClient(provider, tracesServiceBusOptions, useSharedServiceBusKey)
+                    (_, _, provider) => CreateServiceBusClient(provider, asbConnection, useSharedServiceBusKey)
                 )
-                .WithName(topicName);
+                .WithName(topic.TopicName);
 
             azureBuilder
                 .AddClient<ServiceBusSender, ServiceBusClientOptions>(
                     (_, _, provider) =>
                     {
                         var clientFactory = provider.GetRequiredService<IAzureClientFactory<ServiceBusClient>>();
-                        var client = clientFactory.CreateClient(topicName);
-                        return client.CreateSender(topicName);
+                        var client = clientFactory.CreateClient(topic.TopicName);
+                        return client.CreateSender(topic.TopicName);
                     }
                 )
-                .WithName(topicName);
+                .WithName(topic.TopicName);
         }
     }
 
     private static ServiceBusClient CreateServiceBusClient(
         IServiceProvider provider,
-        TracesServiceBusOptions tracesServiceBusOptions,
+        AsbConnection asbConnection,
         bool useSharedServiceBusKey
     )
     {
@@ -135,12 +146,12 @@ public static class ServiceCollectionExtensions
                     "UseSharedAccessKey is only supported for Development environments."
                 );
 
-            if (string.IsNullOrEmpty(tracesServiceBusOptions.ConnectionString))
+            if (string.IsNullOrEmpty(asbConnection.ConnectionString))
                 throw new InvalidOperationException(
-                    "TracesServiceBus:ConnectionString must be configured when using shared access key."
+                    "TracesServiceBus:Connections:ConnectionString must be configured when using shared access key."
                 );
 
-            return new ServiceBusClient(tracesServiceBusOptions.ConnectionString);
+            return new ServiceBusClient(asbConnection.ConnectionString);
         }
 
         // Use TokenCredential (Entra) in non-dev or when feature disabled
@@ -154,9 +165,9 @@ public static class ServiceCollectionExtensions
         }
 
         var fullyQualifiedNamespace =
-            tracesServiceBusOptions.EntraOptions?.Namespace
+            asbConnection.EntraOptions?.Namespace
             ?? throw new InvalidOperationException(
-                "Entra namespace must be configured in TracesServiceBus:EntraOptions:Namespace when using Entra authentication"
+                "Entra namespace must be configured in TracesServiceBus:Connections:EntraOptions:Namespace when using Entra authentication"
             );
 
         return new ServiceBusClient(fullyQualifiedNamespace, credential, clientOptions);

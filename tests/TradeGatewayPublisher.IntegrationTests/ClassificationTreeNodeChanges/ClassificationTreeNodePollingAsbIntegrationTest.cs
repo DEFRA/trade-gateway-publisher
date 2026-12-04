@@ -38,8 +38,8 @@ public class ClassificationTreeNodePollingAsbIntegrationTest(
 
         // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
-        var topicName = tracesOptions.ClassificationTreeNode.TopicName;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.ClassificationTreeNodeTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
         // Receive from the topic's subscription (receive from topic-subscription pair)
@@ -82,8 +82,8 @@ public class ClassificationTreeNodePollingAsbIntegrationTest(
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
-        var topicName = tracesOptions.ClassificationTreeNode.TopicName;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.ClassificationTreeNodeTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
         var receiver = client.CreateReceiver(
@@ -94,7 +94,9 @@ public class ClassificationTreeNodePollingAsbIntegrationTest(
 
         Func<ServiceBusReceivedMessage, bool> messageVerifier = message =>
         {
-            var expectedExpiry = DateTime.UtcNow.AddSeconds(tracesOptions.ClassificationTreeNode.MessageTtl!.Value);
+            var expectedExpiry = DateTime.UtcNow.AddSeconds(
+                tracesOptions.ClassificationTreeNodeTopics[0].MessageTtl!.Value
+            );
             return message.ExpiresAt <= expectedExpiry;
         };
 
@@ -120,6 +122,79 @@ public class ClassificationTreeNodePollingAsbIntegrationTest(
             .Should()
             .BeTrue(
                 "The Classification Tree Node polling job should have published an expiring message to the Service Bus topic subscription within 120s"
+            );
+    }
+
+    [Fact]
+    public async Task ClassificationTreeNodeUpdatePublishedToMultipleSqsQueues_ClassificationTreeNodePollingJobPolls_AndThenPublishesToAsbAssociatedToSqs()
+    {
+        if (!fixture.ServiceBusIsEnabled)
+        {
+            // Nothing more to assert for Service Bus in this environment
+            testOutputHelper.WriteLine("Service bus not enabled, test not run");
+            return;
+        }
+
+        fixture.StartClient();
+
+        // If ASB publishing is feature-switched off, skip ASB check
+        var config = fixture.Factory.Services.GetRequiredService<IConfiguration>();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
+        var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.ClassificationTreeNodeTopics[0].TopicName;
+        var topicName2 = tracesOptions.ClassificationTreeNodeTopics[1].TopicName;
+
+        var subscription = "trade-gateway-publisher-refdata-test-sub";
+        var subscription2 = "trade-gateway-publisher-refdata-test-sub-2";
+
+        await using var client = new ServiceBusClient(connectionString);
+        // Receive from the topic's subscription (receive from topic-subscription pair)
+        var receiver = client.CreateReceiver(
+            topicName,
+            subscription,
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock }
+        );
+        var receiver2 = client.CreateReceiver(
+            topicName2,
+            subscription2,
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock }
+        );
+
+        var receivedOnAsb = await WaitHelper.WaitUntilAsync(
+            () =>
+                ServiceBusUtilities
+                    .ServiceBusQueueContainsExpectedAsync(receiver, NodeId, testOutputHelper, cancellationToken)
+                    .GetAwaiter()
+                    .GetResult(),
+            TimeSpan.FromSeconds(120),
+            TimeSpan.FromMilliseconds(500),
+            cancellationToken
+        );
+
+        receivedOnAsb
+            .Should()
+            .BeTrue(
+                "The Classification Tree Node polling job should have published a message to the first Service Bus topic subscription within 120s"
+            );
+
+        var receivedOnAsb2 = await WaitHelper.WaitUntilAsync(
+            () =>
+                ServiceBusUtilities
+                    .ServiceBusQueueContainsExpectedAsync(receiver2, NodeId, testOutputHelper, cancellationToken)
+                    .GetAwaiter()
+                    .GetResult(),
+            TimeSpan.FromSeconds(120),
+            TimeSpan.FromMilliseconds(500),
+            cancellationToken
+        );
+
+        receivedOnAsb2
+            .Should()
+            .BeTrue(
+                "The Classification Tree Node polling job should have published a message to the second Service Bus topic subscription within 120s"
             );
     }
 

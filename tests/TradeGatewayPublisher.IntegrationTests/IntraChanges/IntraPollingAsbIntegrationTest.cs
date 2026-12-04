@@ -39,8 +39,8 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
 
         // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
-        var topicName = tracesOptions.Intra.TopicName;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.IntraTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
         // Receive from the topic's subscription (receive from topic-subscription pair)
@@ -85,8 +85,8 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
         await WireMockStubber.StubIntrasAsync(fixture.Factory.WireMockBaseUrl, _intraId, cancellationToken);
 
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
-        var topicName = tracesOptions.Intra.TopicName;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.IntraTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
         var receiver = client.CreateReceiver(
@@ -151,6 +151,84 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
             .Should()
             .BeTrue(
                 "The Intra polling job should have published a message using the queue TTL to the Service Bus topic subscription within 120s"
+            );
+    }
+
+    [Fact]
+    public async Task IntraUpdatePublishedToMultipleSqsQueues_IntraPollingJobPolls_AndThenPublishesToAsbAssociatedToSqs()
+    {
+        if (!fixture.ServiceBusIsEnabled)
+        {
+            // Nothing more to assert for Service Bus in this environment
+            testOutputHelper.WriteLine("Service bus not enabled, test not run");
+            return;
+        }
+
+        fixture.StartClient();
+
+        // If ASB publishing is feature-switched off, skip ASB check
+        var config = fixture.Factory.Services.GetRequiredService<IConfiguration>();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Stub the traces gateway so the polling job will find the update
+        await WireMockStubber.StubIntrasAsync(fixture.Factory.WireMockBaseUrl, _intraId, cancellationToken);
+
+        // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
+        var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.IntraTopics[0].TopicName;
+        var topicName2 = tracesOptions.IntraTopics[1].TopicName;
+        // tracesOptions.IntraTopics[2] is a non-existent Topic, purposely configured to fail,
+        // which shouldn't stop the other Topics from receiving messages
+
+        var subscription = "trade-gateway-publisher-intra-test-sub";
+        var subscription2 = "trade-gateway-publisher-intra-test-sub-2";
+
+        await using var client = new ServiceBusClient(connectionString);
+        // Receive from the topic's subscription (receive from topic-subscription pair)
+        var receiver = client.CreateReceiver(
+            topicName,
+            subscription,
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock }
+        );
+        var receiver2 = client.CreateReceiver(
+            topicName2,
+            subscription2,
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock }
+        );
+
+        var receivedOnAsb = await WaitHelper.WaitUntilAsync(
+            () =>
+                ServiceBusUtilities
+                    .ServiceBusQueueContainsExpectedAsync(receiver, _intraId, testOutputHelper, cancellationToken)
+                    .GetAwaiter()
+                    .GetResult(),
+            TimeSpan.FromSeconds(120),
+            TimeSpan.FromMilliseconds(500),
+            cancellationToken
+        );
+
+        receivedOnAsb
+            .Should()
+            .BeTrue(
+                "The Intra polling job should have published a message to the first Service Bus topic subscription within 120s"
+            );
+
+        var receivedOnAsb2 = await WaitHelper.WaitUntilAsync(
+            () =>
+                ServiceBusUtilities
+                    .ServiceBusQueueContainsExpectedAsync(receiver2, _intraId, testOutputHelper, cancellationToken)
+                    .GetAwaiter()
+                    .GetResult(),
+            TimeSpan.FromSeconds(120),
+            TimeSpan.FromMilliseconds(500),
+            cancellationToken
+        );
+
+        receivedOnAsb2
+            .Should()
+            .BeTrue(
+                "The Intra polling job should have published a message to the second Service Bus topic subscription within 120s"
             );
     }
 

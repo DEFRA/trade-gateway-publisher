@@ -57,8 +57,8 @@ public class ClassificationTreeNodePollingAsbCompressedIntegrationTest(
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
-        var topicName = tracesOptions.ClassificationTreeNode.TopicName;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
+        var topicName = tracesOptions.ClassificationTreeNodeTopics[0].TopicName;
 
         var subscription = "trade-gateway-publisher-refdata-test-sub";
 
