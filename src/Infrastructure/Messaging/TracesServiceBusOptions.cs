@@ -7,27 +7,22 @@ public class TracesServiceBusOptions
 {
     public const string SectionName = "TracesServiceBus";
 
-    // Optional connection string used for development/emulator scenarios (Shared Access Key)
-    public string? ConnectionString { get; init; }
-
     public required PublishTopic[] ChedTopics { get; init; }
 
     public required PublishTopic[] IntraTopics { get; init; }
 
-    public required ServiceBusTopic ClassificationTreeNode { get; init; }
+    public required PublishTopic[] ClassificationTreeNodeTopics { get; init; }
 
-    public EntraOptions? EntraOptions { get; set; }
+    public required AsbConnection[] AsbConnections { get; init; }
 }
 
 [ExcludeFromCodeCoverage]
-public class PublishTopic : ServiceBusTopic
+public class PublishTopic
 {
     public required string PublishKey { get; init; }
-}
 
-[ExcludeFromCodeCoverage]
-public class ServiceBusTopic
-{
+    public required string ConnectionKey { get; init; }
+
     public required string TopicName { get; init; }
 
     public double? MessageTtl { get; init; }
@@ -48,4 +43,15 @@ public class EntraOptions
     public required string Audience { get; init; }
 
     public required string SigningAlgorithm { get; init; }
+}
+
+[ExcludeFromCodeCoverage]
+public class AsbConnection
+{
+    public required string ConnectionKey { get; init; }
+
+    // Optional connection string used for development/emulator scenarios (Shared Access Key)
+    public string? ConnectionString { get; init; }
+
+    public EntraOptions? EntraOptions { get; set; }
 }

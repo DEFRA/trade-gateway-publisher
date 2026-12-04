@@ -87,10 +87,6 @@ static void ConfigureServices(WebApplicationBuilder builder)
 
     services.AddAsbPublishingConsumers(configuration);
 
-    services.AddConsumer<AsbClassificationTreeNodeUpdateConsumer>(sp =>
-        sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ClassificationTreeNodeQueueUrlForAsb
-    );
-
     services.AddHttpContextAccessor();
     services.AddTraceContextAccessor(configuration);
 

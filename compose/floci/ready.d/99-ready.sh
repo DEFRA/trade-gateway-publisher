@@ -14,7 +14,7 @@ function is_ready() {
   awslocal sns get-topic-attributes --topic-arn "arn:aws:sns:$AWS_REGION:000000000000:trade_gateway_publisher_refdata_updates.fifo" >/dev/null &
   wait || return 1
 
-  # SQS queues (3 batches of 3 plus two additional queues for testing multi topic publishing support)
+  # SQS queues (3 batches of 3 plus additional queues for testing multi topic publishing support)
   awslocal sqs get-queue-url --queue-name trade_gateway_publisher_ched_stream_internal_publisher.fifo >/dev/null &
   awslocal sqs get-queue-url --queue-name trade_gateway_publisher_intra_stream_internal_publisher.fifo >/dev/null &
   awslocal sqs get-queue-url --queue-name trade_gateway_publisher_refdata_stream_internal_publisher.fifo >/dev/null &
@@ -34,6 +34,8 @@ function is_ready() {
   awslocal sqs get-queue-url --queue-name trade_gateway_publisher_intra_stream_internal_asb_publisher-3.fifo >/dev/null &
   awslocal sqs get-queue-url --queue-name trade_gateway_publisher_ched_stream_internal_asb_publisher-2.fifo >/dev/null &
   awslocal sqs get-queue-url --queue-name trade_gateway_publisher_ched_stream_internal_asb_publisher-3.fifo >/dev/null &
+  awslocal sqs get-queue-url --queue-name trade_gateway_publisher_refdata_stream_internal_asb_publisher-2.fifo >/dev/null &
+  awslocal sqs get-queue-url --queue-name trade_gateway_publisher_refdata_stream_internal_asb_publisher-3.fifo >/dev/null &
   wait || return 1
 
   return 0

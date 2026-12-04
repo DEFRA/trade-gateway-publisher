@@ -39,7 +39,7 @@ public class ChedPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITest
 
         // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
         var topicName = tracesOptions.ChedTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
@@ -85,7 +85,7 @@ public class ChedPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITest
         await WireMockStubber.StubChedsAsync(fixture.Factory.WireMockBaseUrl, ChedId, cancellationToken);
 
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
         var topicName = tracesOptions.ChedTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
@@ -175,7 +175,7 @@ public class ChedPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITest
 
         // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
         var topicName = tracesOptions.ChedTopics[0].TopicName;
         var topicName2 = tracesOptions.ChedTopics[1].TopicName;
         // tracesOptions.ChedTopics[2] is a non-existent Topic, purposely configured to fail,

@@ -13,7 +13,7 @@ public static class AsbHealthCheckBuilderExtensions
     public static IHealthChecksBuilder AddAsbTopic(
         this IHealthChecksBuilder builder,
         string name,
-        Func<IServiceProvider, ServiceBusTopic> publisherFunc,
+        Func<IServiceProvider, PublishTopic> publisherFunc,
         HealthStatus? failureStatus = HealthStatus.Unhealthy,
         IEnumerable<string>? tags = null,
         TimeSpan? timeout = null
@@ -34,7 +34,7 @@ public static class AsbHealthCheckBuilderExtensions
 
     private static AzureServiceBusHealthCheck CreateHealthCheck(
         IServiceProvider serviceProvider,
-        ServiceBusTopic subscription
+        PublishTopic publishTopic
     )
     {
         var serviceBusSender =
@@ -43,6 +43,6 @@ public static class AsbHealthCheckBuilderExtensions
         var logger =
             serviceProvider.GetService<ILogger<AzureServiceBusHealthCheck>>()
             ?? throw new ArgumentException($"Service not found {nameof(ILogger<AzureServiceBusHealthCheck>)}");
-        return new AzureServiceBusHealthCheck(serviceBusSender, subscription.TopicName, logger);
+        return new AzureServiceBusHealthCheck(serviceBusSender, publishTopic.TopicName, logger);
     }
 }

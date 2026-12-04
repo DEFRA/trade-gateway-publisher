@@ -39,7 +39,7 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
 
         // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
         var topicName = tracesOptions.IntraTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
@@ -85,7 +85,7 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
         await WireMockStubber.StubIntrasAsync(fixture.Factory.WireMockBaseUrl, _intraId, cancellationToken);
 
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
         var topicName = tracesOptions.IntraTopics[0].TopicName;
 
         await using var client = new ServiceBusClient(connectionString);
@@ -175,7 +175,7 @@ public class IntraPollingAsbIntegrationTest(IntegrationTestFixture fixture, ITes
 
         // Read Service Bus configuration and verify message on the queue subscribed to the topic (emulator)
         var tracesOptions = config.GetSection(TracesServiceBusOptions.SectionName).Get<TracesServiceBusOptions>()!;
-        var connectionString = tracesOptions.ConnectionString;
+        var connectionString = tracesOptions.AsbConnections[0].ConnectionString;
         var topicName = tracesOptions.IntraTopics[0].TopicName;
         var topicName2 = tracesOptions.IntraTopics[1].TopicName;
         // tracesOptions.IntraTopics[2] is a non-existent Topic, purposely configured to fail,
