@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Defra.TradeImports.Messaging.Extensions;
 using TradeGatewayPublisher.Config;
 using TradeGatewayPublisher.Features.ChedChanges;
+using TradeGatewayPublisher.Features.ClassificationTreeNodeChanges;
 using TradeGatewayPublisher.Features.IntraChanges;
 
 namespace TradeGatewayPublisher.Features;
@@ -26,6 +27,11 @@ public static class ServiceCollectionExtensions
         foreach (var asbRecipient in tracesUpdateConsumerOptions.ChedAsbPublishOptions)
         {
             services.AddConsumer<AsbChedUpdateConsumer>(_ => asbRecipient.QueueUrlForAsb);
+        }
+
+        foreach (var asbRecipient in tracesUpdateConsumerOptions.ClassificationTreeNodeAsbPublishOptions)
+        {
+            services.AddConsumer<AsbClassificationTreeNodeUpdateConsumer>(_ => asbRecipient.QueueUrlForAsb);
         }
 
         return services;

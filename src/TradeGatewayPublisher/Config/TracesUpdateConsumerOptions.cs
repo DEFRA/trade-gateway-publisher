@@ -22,7 +22,7 @@ public class TracesUpdateConsumerOptions
     public required AsbPublishOption[] ChedAsbPublishOptions { get; init; }
 
     [Required]
-    public required string ClassificationTreeNodeQueueUrlForAsb { get; init; }
+    public required AsbPublishOption[] ClassificationTreeNodeAsbPublishOptions { get; init; }
 }
 
 public class AsbPublishOption

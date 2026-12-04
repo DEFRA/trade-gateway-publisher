@@ -52,7 +52,15 @@
                 "Name": "trade-gateway-publisher-refdata-test-sub"
               }
             ]
-          }		  
+          },
+          {
+            "Name": "trade-gateway-publisher-refdata-2",
+            "Subscriptions": [
+              {
+                "Name": "trade-gateway-publisher-refdata-test-sub-2"
+              }
+            ]
+          }
         ],
         "Queues": [
 		]

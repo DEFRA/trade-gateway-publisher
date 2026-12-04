@@ -69,6 +69,8 @@ public sealed class IntegrationTestWebApplicationFactory : WebApplicationFactory
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_publisher.fifo",
                     ["TracesUpdateConsumer:ChedQueueUrl"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_publisher.fifo",
+                    ["TracesUpdateConsumer:ClassificationTreeNodeQueueUrl"] =
+                        $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_publisher.fifo",
 
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:0:PublishKey"] = "MDM",
                     ["TracesUpdateConsumer:IntraAsbPublishOptions:0:QueueUrlForAsb"] =
@@ -94,30 +96,58 @@ public sealed class IntegrationTestWebApplicationFactory : WebApplicationFactory
                     ["TracesUpdateConsumer:ChedAsbPublishOptions:2:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_asb_publisher-3.fifo",
 
-                    ["TracesUpdateConsumer:ClassificationTreeNodeQueueUrl"] =
-                        $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_publisher.fifo",
-                    ["TracesUpdateConsumer:ClassificationTreeNodeQueueUrlForAsb"] =
+                    ["TracesUpdateConsumer:ClassificationTreeNodeAsbPublishOptions:0:PublishKey"] = "MDM",
+                    ["TracesUpdateConsumer:ClassificationTreeNodeAsbPublishOptions:0:QueueUrlForAsb"] =
                         $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_asb_publisher.fifo",
 
+                    ["TracesUpdateConsumer:ClassificationTreeNodeAsbPublishOptions:1:PublishKey"] = "Test",
+                    ["TracesUpdateConsumer:ClassificationTreeNodeAsbPublishOptions:1:QueueUrlForAsb"] =
+                        $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_asb_publisher-2.fifo",
+
+                    ["TracesUpdateConsumer:ClassificationTreeNodeAsbPublishOptions:2:PublishKey"] = "Test2",
+                    ["TracesUpdateConsumer:ClassificationTreeNodeAsbPublishOptions:2:QueueUrlForAsb"] =
+                        $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_asb_publisher-3.fifo",
+
                     // Traces Service Bus (development emulator) - required for ASB publisher/consumer options
-                    ["TracesServiceBus:ConnectionString"] =
+                    ["TracesServiceBus:AsbConnections:0:ConnectionKey"] = "MDM",
+                    ["TracesServiceBus:AsbConnections:0:ConnectionString"] =
                         "Endpoint=sb://localhost:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;",
 
                     ["TracesServiceBus:ChedTopics:0:PublishKey"] = "MDM",
+                    ["TracesServiceBus:ChedTopics:0:ConnectionKey"] = "MDM",
                     ["TracesServiceBus:ChedTopics:0:TopicName"] = "trade-gateway-publisher-ched",
                     ["TracesServiceBus:ChedTopics:1:PublishKey"] = "Test",
+                    ["TracesServiceBus:ChedTopics:1:ConnectionKey"] = "MDM",
                     ["TracesServiceBus:ChedTopics:1:TopicName"] = "trade-gateway-publisher-ched-2",
                     ["TracesServiceBus:ChedTopics:2:PublishKey"] = "Test2",
+                    ["TracesServiceBus:ChedTopics:2:ConnectionKey"] = "MDM",
                     // This Topic intentionally does not exist to test failures in one consumer publish not affecting other consumer publish
                     ["TracesServiceBus:ChedTopics:2:TopicName"] = "trade-gateway-publisher-ched-3",
+
                     ["TracesServiceBus:IntraTopics:0:PublishKey"] = "MDM",
+                    ["TracesServiceBus:IntraTopics:0:ConnectionKey"] = "MDM",
                     ["TracesServiceBus:IntraTopics:0:TopicName"] = "trade-gateway-publisher-intra",
                     ["TracesServiceBus:IntraTopics:1:PublishKey"] = "Test",
+                    ["TracesServiceBus:IntraTopics:1:ConnectionKey"] = "MDM",
                     ["TracesServiceBus:IntraTopics:1:TopicName"] = "trade-gateway-publisher-intra-2",
                     ["TracesServiceBus:IntraTopics:2:PublishKey"] = "Test2",
+                    ["TracesServiceBus:IntraTopics:2:ConnectionKey"] = "MDM",
                     // This Topic intentionally does not exist to test failures in one consumer publish not affecting other consumer publish
                     ["TracesServiceBus:IntraTopics:2:TopicName"] = "trade-gateway-publisher-intra-3",
-                    ["TracesServiceBus:ClassificationTreeNode:TopicName"] = "trade-gateway-publisher-refdata",
+
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:0:PublishKey"] = "MDM",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:0:ConnectionKey"] = "MDM",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:0:TopicName"] = "trade-gateway-publisher-refdata",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:0:MessageTtl"] = "604800",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:1:PublishKey"] = "Test",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:1:ConnectionKey"] = "MDM",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:1:TopicName"] = "trade-gateway-publisher-refdata-2",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:1:MessageTtl"] = "604800",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:2:PublishKey"] = "Test2",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:2:ConnectionKey"] = "MDM",
+                    // This Topic intentionally does not exist to test failures in one consumer publish not affecting other consumer publish
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:2:TopicName"] = "trade-gateway-publisher-refdata-3",
+                    ["TracesServiceBus:ClassificationTreeNodeTopics:2:MessageTtl"] = "604800",
 
                     // The tests run against a local WireMock container emulating the Traces Gateway
                     ["TracesGateway:BaseUrl"] = WireMockBaseUrl,

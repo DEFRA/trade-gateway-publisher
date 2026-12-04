@@ -95,7 +95,9 @@ TracesUpdateConsumer options (shape and requirements):
   - PublishKey (string, required) — a key which associates the queue, from which messages are consumed from, to the ASB Topic that messages are published to (see TracesServiceBus configuration below)
   - QueueUrlForAsb (string, required) — the queue containing Ched updates to be published. Consumed by AsbChedUpdateConsumer
 - ClassificationTreeNodeQueueUrl (string, required) — queue containing Classification Tree Nodes where updates have been found. Consumed by ClassificationTreeNodeUpdateConsumer
-- ClassificationTreeNodeQueueUrlForAsb (string, required) — the queue containing Classification Tree Node updates to be published. Consumed by AsbClassificationTreeNodeUpdateConsumer
+- ClassificationTreeNodeAsbPublishOptions (array of objects, required) — each object consists of the following
+  - PublishKey (string, required) — a key which associates the queue, from which messages are consumed from, to the ASB Topic that messages are published to (see TracesServiceBus configuration below)
+  - QueueUrlForAsb (string, required) — the queue containing Classification Tree Node updates to be published. Consumed by AsbClassificationTreeNodeUpdateConsumer
 
 Example YAML configuration:
 
@@ -105,6 +107,8 @@ TracesUpdateConsumer:
   IntraAsbPublishOptions:
     - PublishKey: MDM
       QueueUrlForAsb: intra-certificates-queue
+    - PublishKey: PIMS
+      QueueUrlForAsb: pims-intra-certificates-queue
       
   ChedQueueUrl: ched-updates-queue
   ChedAsbPublishOptions:
@@ -112,56 +116,81 @@ TracesUpdateConsumer:
       QueueUrlForAsb: ched-certificates-queue
       
   ClassificationTreeNodeQueueUrl: classification-tree-updates-queue
-  ClassificationTreeNodeQueueUrlForAsb: classification-tree-nodes-queue
+  ClassificationTreeNodeAsbPublishOptions:
+    - PublishKey: MDM
+      QueueUrlForAsb: classification-tree-nodes-queue
 ```
 
 TracesServiceBus options (shape and requirements):
 
-- TracesServiceBus:ConnectionString (string, optional)
-  - A Service Bus connection string for development/emulator scenarios. Only used when the feature flag `UseSharedAccessKeyForServiceBus` is enabled.
 - TracesServiceBus:ChedTopics (array of objects, required) — each object consists of the following
   - PublishKey (string, required) — a key used to associate the ASB publishing Topic to the SQS queue from which the message was consumed from (see TracesUpdateConsumer configuration above)
+  - ConnectionKey (string, required) — a key used to identify the Connection credentials needed for connecting to TopicName (see AsbConnections config below)
   - TopicName (string, required) — topic used for CHED publications.
   - MessageTtl (double, optional) — if present, sets the time in seconds before a message published to the ASB Topic 'TopicName' expires. The message will be deleted. Intended for use in lower environments to keep the Topic from filling up.
 - TracesServiceBus:IntraTopics (array of objects, required) — each object consists of the following
   - PublishKey (string, required) — a key used to associate the ASB publishing Topic to the SQS queue from which the message was consumed from  (see TracesUpdateConsumer configuration above)
+  - ConnectionKey (string, required) — a key used to identify the Connection credentials needed for connecting to TopicName (see AsbConnections config below)
   - TopicName (string, required) — topic used for INTRA publications.
   - MessageTtl (double, optional) — if present, sets the time in seconds before a message published to the ASB Topic 'TopicName' expires. The message will be deleted. Intended for use in lower environments to keep the Topic from filling up.
-- TracesServiceBus:ClassificationTreeNode (object, required)
+- TracesServiceBus:ClassificationTreeNodeTopics (array of objects, required) — each object consists of the following
+  - PublishKey (string, required) — a key used to associate the ASB publishing Topic to the SQS queue from which the message was consumed from  (see TracesUpdateConsumer configuration above)
+  - ConnectionKey (string, required) — a key used to identify the Connection credentials needed for connecting to TopicName (see AsbConnections config below)
   - TopicName (string, required) — topic used for Reference Data publications.
   - MessageTtl (double, optional) — if present, sets the time in seconds before a message published to the ASB Topic 'TopicName' expires. The message will be deleted. Intended for use in lower environments to keep the Topic from filling up.
-- TracesServiceBus:EntraOptions (object, required when not using shared-key)
-  - Namespace (string, required) — fully qualified Service Bus namespace (e.g. `my-namespace.servicebus.windows.net`).
-  - TenantId (string, required) — Entra tenant id.
-  - ClientId (string, required) — Entra application (client) id.
-  - Scope (string, required) — scope requested for Service Bus (typically `https://servicebus.azure.net/.default`).
-  - Audience (string, required) — expected audience value for the incoming OIDC token (used when exchanging the AWS web identity token).
-  - SigningAlgorithm (string, required) — signing algorithm expected on the web-identity token (e.g. `RS256`).
+- TracesServiceBus:AsbConnections (array of objects, required) — each object consists of the following
+  - ConnectionKey (string, required) — a key used to identify this set of Connection credentials
+  - ConnectionString (string, optional) — A Service Bus connection string for development/emulator scenarios. Only used when the feature flag `UseSharedAccessKeyForServiceBus` is enabled.
+  - EntraOptions (object, required when not using shared-key)
+    - Namespace (string, required) — fully qualified Service Bus namespace (e.g. `my-namespace.servicebus.windows.net`).
+    - TenantId (string, required) — Entra tenant id.
+    - ClientId (string, required) — Entra application (client) id.
+    - Scope (string, required) — scope requested for Service Bus (typically `https://servicebus.azure.net/.default`).
+    - Audience (string, required) — expected audience value for the incoming OIDC token (used when exchanging the AWS web identity token).
+    - SigningAlgorithm (string, required) — signing algorithm expected on the web-identity token (e.g. `RS256`).
 
 Example YAML configuration:
 
 ```yaml
 TracesServiceBus:
-  # Optional - development only
-  ConnectionString: "Endpoint=sb://...;SharedAccessKeyName=...;SharedAccessKey=..."
-
   ChedTopics:
     - PublishKey: MDM
+      ConnectionKey: MDM
       TopicName: ched-topic
   IntraTopics:
     - PublishKey: MDM
+      ConnectionKey: MDM
       TopicName: intra-topic
-  ClassificationTreeNode:
-    - TopicName: refdata-topic
-      MessageTtl: 604800
+    - PublishKey: PIMS
+      ConnectionKey: PIMS
+      TopicName: pims-intra-topic
+  ClassificationTreeNodeTopics:
+      - PublishKey: MDM
+        ConnectionKey: MDM
+        TopicName: refdata-topic
+        MessageTtl: 604800
 
-  EntraOptions:
-    Namespace: "my-namespace.servicebus.windows.net"
-    TenantId: "<entra-tenant-id>"
-    ClientId: "<entra-app-id>"
-    Scope: "https://servicebus.azure.net/.default"
-    Audience: "arn:aws:sts::123456789012:abcdefg/hijklmnop"
-    SigningAlgorithm: "RS256"
+  AsbConnections:
+    - ConnectionKey: MDM
+      # Optional - development only
+      ConnectionString: "Endpoint=sb://...;SharedAccessKeyName=...;SharedAccessKey=..."
+      EntraOptions:
+        Namespace: "my-namespace.servicebus.windows.net"
+        TenantId: "<entra-tenant-id>"
+        ClientId: "<entra-app-id>"
+        Scope: "https://servicebus.azure.net/.default"
+        Audience: "arn:aws:sts::123456789012:abcdefg/hijklmnop"
+        SigningAlgorithm: "RS256"
+    - ConnectionKey: PIMS
+        # Optional - development only
+      ConnectionString: "Endpoint=sb://...;SharedAccessKeyName=...;SharedAccessKey=..."
+      EntraOptions:
+          Namespace: "my-namespace.servicebus.windows.net"
+          TenantId: "<entra-tenant-id>"
+          ClientId: "<entra-app-id>"
+          Scope: "https://servicebus.azure.net/.default"
+          Audience: "arn:aws:sts::123456789012:abcdefg/hijklmnop"
+          SigningAlgorithm: "RS256"
 ```
 
 Operational notes:
