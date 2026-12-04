@@ -341,6 +341,102 @@ public class MyBackgroundJob(IJobWatermarkStore watermarkStore)
 Infrastructure.Watermark
 ```
 
+# Polling Activity
+
+## Overview
+
+Records when TRACES was last successfully polled, when data was last successfully retrieved, and when a poll last failed, by data type, and when a publish to each topic last succeeded or failed.
+
+Exposed by `GET /health/activity`:
+
+```json
+{
+  "polling": [
+    {
+      "dataType": "CHED",
+      "lastPolledAt": "2026-11-30T13:05:00Z",
+      "lastRetrievedAt": "2026-11-30T13:04:00Z",
+      "lastFailedAt": "2026-11-30T13:03:00Z"
+    },
+    {
+      "dataType": "ITAHC",
+      "lastPolledAt": "2026-11-30T13:05:00Z",
+      "lastRetrievedAt": null,
+      "lastFailedAt": null
+    }
+  ],
+  "publishing": [
+    {
+      "queueOrTopicName": "traces-intra",
+      "transport": "sns",
+      "lastPublishedAt": "2026-11-30T13:05:00Z",
+      "lastFailedAt": null
+    },
+    {
+      "queueOrTopicName": "traces-ched",
+      "transport": "asb",
+      "lastPublishedAt": "2026-11-30T13:05:00Z",
+      "lastFailedAt": "2026-11-30T13:06:00Z"
+    }
+  ]
+}
+```
+
+## Storage
+
+### poll_activity
+
+- Collection: `poll_activity` in the `trade-gateway-publisher` MongoDB database.
+- One document per data type, keyed by type id: `CHED`, `ITAHC`. `DOCOM` joins them when its polling job exists.
+
+| Field | Meaning |
+|---|---|
+| `lastPolledAt` | When the last poll ran that completed successfully, whether or not it returned records. |
+| `lastRetrievedAt` | When the last poll ran that returned one or more records. |
+| `lastFailedAt` | When the last poll failed to fetch from TRACES. |
+
+### publish_activity
+
+- Collection: `publish_activity` in the same database.
+- One document per topic, keyed by the topic name.
+
+| Field | Meaning |
+|---|---|
+| `transport` | `Sns` or `Asb`. |
+| `lastPublishedAt` | Last successful publish to that topic. |
+| `lastFailedAt` | Last failed publish to that topic. |
+
+The records are saved via a middleware on the publish implementations.
+Every failed publish is recorded, with successful ones being every thirty seconds to avoid multiple writes in concession.
+
+## Health check
+
+```json
+"polling": {
+  "status": "Healthy",
+  "data": {
+    "ched": {
+      "lastPolledAt": "2026-11-30T13:05:00Z",
+      "lastRetrievedAt": "2026-11-30T13:04:00Z",
+      "lastFailedAt": null
+    }
+  }
+},
+"publishing": {
+  "status": "Healthy",
+  "data": {
+    "sns.trade_gateway_publisher_ched_stream_internal": {
+      "lastPublishedAt": "2026-11-30T13:04:00Z",
+      "lastFailedAt": null
+    },
+    "asb.trade-gateway-publisher-ched": {
+      "lastPublishedAt": "2026-11-30T13:05:00Z",
+      "lastFailedAt": "2026-11-30T13:22:00Z"
+    }
+  }
+}
+```
+
 # Infrastructure.Scheduler
 
 A lightweight, extensible cron-job scheduling library for .NET hosted services. It runs jobs on configurable cron schedules with support for middleware pipelines, retry/backoff logic, concurrency control, and per-job settings via `appsettings.json`.

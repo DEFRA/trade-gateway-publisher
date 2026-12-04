@@ -2,6 +2,8 @@ using System.Net;
 using AwesomeAssertions;
 using Defra.TradeImports.Messaging;
 using Defra.TradeImports.Messaging.Publishing;
+using Infrastructure.Activity;
+using Infrastructure.Data.Entities;
 using Infrastructure.Scheduler;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -18,13 +20,20 @@ public class TracesChedChangesJobTests
 {
     private readonly ITracesGatewayChedClient _gateway = Substitute.For<ITracesGatewayChedClient>();
     private readonly ISnsPublisher _sns = Substitute.For<ISnsPublisher>();
+    private readonly IPollActivityStore _activityStore = Substitute.For<IPollActivityStore>();
     private readonly IOptions<TracesUpdatePublisherOptions> _options;
     private readonly TracesChedChangesJob _sut;
 
     public TracesChedChangesJobTests()
     {
         _options = TestTracesOptions.TracesUpdatePublisherOptions;
-        _sut = new TracesChedChangesJob(_gateway, _sns, _options, NullLogger<TracesChedChangesJob>.Instance);
+        _sut = new TracesChedChangesJob(
+            _gateway,
+            _sns,
+            _activityStore,
+            _options,
+            NullLogger<TracesChedChangesJob>.Instance
+        );
     }
 
     [Fact]
@@ -274,6 +283,219 @@ public class TracesChedChangesJobTests
         // Assert
         callOffsets.Should().ContainInOrder(0, 100);
     }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordAPoll_WhenNoChangesHaveBeenFound()
+    {
+        var now = new DateTimeOffset(2026, 11, 30, 13, 5, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([])));
+
+        await _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await _activityStore.Received(1).RecordPolledAsync("CHED", now, Arg.Any<CancellationToken>());
+        await _activityStore
+            .DidNotReceive()
+            .RecordRetrievedAsync(Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordARetrieval_WhenChangesHaveBeenFound()
+    {
+        var now = new DateTimeOffset(2026, 11, 30, 13, 5, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(
+                Task.FromResult(
+                    ChedResponse([
+                        new DefraUNVTDCHEDSummaryProfileItem
+                        {
+                            Id = "1",
+                            Origin = "Origin",
+                            Created = DateTime.UtcNow,
+                            Updated = DateTime.UtcNow,
+                        },
+                    ])
+                )
+            );
+
+        await _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await _activityStore.Received(1).RecordPolledAsync("CHED", now, Arg.Any<CancellationToken>());
+        await _activityStore.Received(1).RecordRetrievedAsync("CHED", now, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordAPollFailure_AndLeaveTheOtherTimestamps()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var polledAt = new DateTime(2026, 11, 28, 9, 41, 0, DateTimeKind.Utc);
+        var retrievedAt = polledAt.AddMinutes(-3);
+        var seeded = new PollActivityEntity
+        {
+            Id = "CHED",
+            LastPolledAt = polledAt,
+            LastRetrievedAt = retrievedAt,
+        };
+        var activityStore = new RecordingPollActivityStore(seeded);
+        var sut = new TracesChedChangesJob(
+            _gateway,
+            _sns,
+            activityStore,
+            _options,
+            NullLogger<TracesChedChangesJob>.Instance
+        );
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(
+                Task.FromException<ApiResponse<DefraUNVTDCHEDSummaryProfile>>(
+                    new InvalidOperationException("poll failed")
+                )
+            );
+
+        var act = () => sut.ExecuteAsync(context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("poll failed");
+
+        activityStore.PollFailures.Should().ContainSingle().Which.Should().Be(now);
+        activityStore.Document.Should().BeSameAs(seeded);
+        activityStore.Document.LastPolledAt.Should().Be(polledAt);
+        activityStore.Document.LastRetrievedAt.Should().Be(retrievedAt);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldPropagateAPublishFailure()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var polledAt = new DateTime(2026, 11, 30, 9, 41, 0, DateTimeKind.Utc);
+        var retrievedAt = polledAt.AddMinutes(-3);
+        var seeded = new PollActivityEntity
+        {
+            Id = "CHED",
+            LastPolledAt = polledAt,
+            LastRetrievedAt = retrievedAt,
+        };
+        var activityStore = new RecordingPollActivityStore(seeded);
+        var sut = new TracesChedChangesJob(
+            _gateway,
+            _sns,
+            activityStore,
+            _options,
+            NullLogger<TracesChedChangesJob>.Instance
+        );
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([ChedSummary("1")])));
+
+        _sns.PublishAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<Dictionary<string, string>>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromException(new InvalidOperationException("publish failed")));
+
+        var act = () => sut.ExecuteAsync(context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("publish failed");
+
+        activityStore.PollFailures.Should().ContainSingle().Which.Should().Be(now);
+        activityStore.Document.LastPolledAt.Should().Be(polledAt);
+        activityStore.Document.LastRetrievedAt.Should().Be(retrievedAt);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRecordAPollFailure_WhenTheRunIsCancelled()
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 9, 40, 0, TimeSpan.Zero);
+        var context = CreateContext(new WatermarkContext(now.AddMinutes(-5), now));
+
+        _gateway
+            .FindChedUpdates(Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), 100, 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(ChedResponse([ChedSummary("1")])));
+
+        _sns.PublishAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<Dictionary<string, string>>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                cancellationToken: Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromException(new OperationCanceledException()));
+
+        var act = () => _sut.ExecuteAsync(context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+
+        await _activityStore.Received(1).RecordPollFailedAsync("CHED", now, CancellationToken.None);
+    }
+
+    private static DefraUNVTDCHEDSummaryProfileItem ChedSummary(string id) =>
+        new()
+        {
+            Id = id,
+            Origin = "Origin",
+            Created = DateTime.UtcNow,
+            Updated = DateTime.UtcNow,
+        };
+
+    private sealed class RecordingPollActivityStore(PollActivityEntity document) : IPollActivityStore
+    {
+        public PollActivityEntity Document { get; } = document;
+
+        public List<DateTimeOffset> PollFailures { get; } = [];
+
+        public Task RecordPollFailedAsync(
+            string dataType,
+            DateTimeOffset at,
+            CancellationToken cancellationToken = default
+        )
+        {
+            PollFailures.Add(at);
+
+            return Task.CompletedTask;
+        }
+
+        public Task RecordPolledAsync(
+            string dataType,
+            DateTimeOffset at,
+            CancellationToken cancellationToken = default
+        ) => throw new InvalidOperationException("A failed poll must not record a successful poll");
+
+        public Task RecordRetrievedAsync(
+            string dataType,
+            DateTimeOffset at,
+            CancellationToken cancellationToken = default
+        ) => throw new InvalidOperationException("A failed poll must not record a retrieval");
+
+        public Task<IReadOnlyList<PollActivityEntity>> GetAllAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<PollActivityEntity>>([Document]);
+    }
+
+    private static ApiResponse<DefraUNVTDCHEDSummaryProfile> ChedResponse(DefraUNVTDCHEDSummaryProfileItem[] items) =>
+        new(
+            new HttpResponseMessage(HttpStatusCode.OK),
+            new DefraUNVTDCHEDSummaryProfile
+            {
+                Items = items,
+                HasMore = false,
+                Offset = 0,
+                PageSize = 100,
+            },
+            new RefitSettings()
+        );
 
     private static JobContext CreateContext(WatermarkContext? watermark = null)
     {
