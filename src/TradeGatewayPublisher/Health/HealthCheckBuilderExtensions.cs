@@ -51,44 +51,6 @@ public static class HealthCheckBuilderExtensions
         return builder;
     }
 
-    public static IHealthChecksBuilder AddPolling(
-        this IHealthChecksBuilder builder,
-        IEnumerable<string>? tags = null,
-        TimeSpan? timeout = null
-    )
-    {
-        builder.Add(
-            new HealthCheckRegistration(
-                "polling",
-                sp => new PollingHealthCheck(sp.GetRequiredService<IServiceScopeFactory>()),
-                HealthStatus.Unhealthy,
-                tags,
-                timeout
-            )
-        );
-
-        return builder;
-    }
-
-    public static IHealthChecksBuilder AddPublishing(
-        this IHealthChecksBuilder builder,
-        IEnumerable<string>? tags = null,
-        TimeSpan? timeout = null
-    )
-    {
-        builder.Add(
-            new HealthCheckRegistration(
-                "publishing",
-                sp => new PublishingHealthCheck(sp.GetRequiredService<IServiceScopeFactory>()),
-                HealthStatus.Unhealthy,
-                tags,
-                timeout
-            )
-        );
-
-        return builder;
-    }
-
     public static IHealthChecksBuilder AddTracesGateway(
         this IHealthChecksBuilder builder,
         IEnumerable<string>? tags = null,

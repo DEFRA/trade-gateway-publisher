@@ -346,7 +346,41 @@ Infrastructure.Watermark
 ## Overview
 
 Records when TRACES was last successfully polled, when data was last successfully retrieved, and when a poll last failed, by data type, and when a publish to each topic last succeeded or failed.
-These are exposed in the healthcheck/all endpoint as the `polling` and `publishing` entries.
+
+Exposed by `GET /health/activity`:
+
+```json
+{
+  "polling": [
+    {
+      "dataType": "CHED",
+      "lastPolledAt": "2026-11-30T13:05:00Z",
+      "lastRetrievedAt": "2026-11-30T13:04:00Z",
+      "lastFailedAt": "2026-11-30T13:03:00Z"
+    },
+    {
+      "dataType": "ITAHC",
+      "lastPolledAt": "2026-11-30T13:05:00Z",
+      "lastRetrievedAt": null,
+      "lastFailedAt": null
+    }
+  ],
+  "publishing": [
+    {
+      "queueOrTopicName": "traces-intra",
+      "transport": "sns",
+      "lastPublishedAt": "2026-11-30T13:05:00Z",
+      "lastFailedAt": null
+    },
+    {
+      "queueOrTopicName": "traces-ched",
+      "transport": "asb",
+      "lastPublishedAt": "2026-11-30T13:05:00Z",
+      "lastFailedAt": "2026-11-30T13:06:00Z"
+    }
+  ]
+}
+```
 
 ## Storage
 
