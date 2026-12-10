@@ -439,12 +439,14 @@ Exposed by `GET /health/activity`:
   ],
   "publishing": [
     {
+      "name": "INTRA updates",
       "queueOrTopicName": "traces-intra",
       "transport": "sns",
       "lastPublishedAt": "2026-11-30T13:05:00Z",
       "lastFailedAt": null
     },
     {
+      "name": "CHED updates",
       "queueOrTopicName": "traces-ched",
       "transport": "asb",
       "lastPublishedAt": "2026-11-30T13:05:00Z",

@@ -3,6 +3,8 @@ using System.Net;
 using Defra.TradeImports.Messaging.Publishing;
 using Infrastructure;
 using Infrastructure.Activity;
+using Infrastructure.Messaging;
+using Infrastructure.Messaging.Extensions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -145,17 +147,21 @@ public static class EndpointRouteBuilderExtensions
     internal static async Task<Ok<ActivityResponse>> GetActivity(
         [FromServices] IPollActivityStore pollActivityStore,
         [FromServices] IPublishActivityStore publishActivityStore,
+        [FromServices] IOptions<TracesServiceBusOptions> asbOptions,
         CancellationToken cancellationToken
     )
     {
+        var names = PublishingNames(asbOptions.Value);
+
         var polling = (await pollActivityStore.GetAllAsync(cancellationToken))
-            .OrderBy(x => x.Id)
+            .OrderBy(x => x.Id, StringComparer.Ordinal)
             .Select(x => new PollActivityView(x.Id, x.LastPolledAt, x.LastRetrievedAt, x.LastFailedAt))
             .ToList();
 
         var publishing = (await publishActivityStore.GetAllAsync(cancellationToken))
-            .OrderBy(x => x.Id)
+            .OrderBy(x => x.Id, StringComparer.Ordinal)
             .Select(x => new PublishActivityView(
+                names.GetValueOrDefault(x.Id) ?? x.Id,
                 x.Id,
                 x.Transport.ToString().ToLowerInvariant(),
                 x.LastPublishedAt,
@@ -165,6 +171,11 @@ public static class EndpointRouteBuilderExtensions
 
         return TypedResults.Ok(new ActivityResponse(polling, publishing));
     }
+
+    private static Dictionary<string, string> PublishingNames(TracesServiceBusOptions asb) =>
+        asb
+            .Topics.Where(topic => topic.Name is not null)
+            .ToDictionary(topic => topic.TopicName.ToTopicKey(), topic => topic.Name!);
 
     internal sealed record ActivityResponse(
         IReadOnlyList<PollActivityView> Polling,
@@ -179,6 +190,7 @@ public static class EndpointRouteBuilderExtensions
     );
 
     internal sealed record PublishActivityView(
+        string Name,
         string QueueOrTopicName,
         string Transport,
         DateTime? LastPublishedAt,
