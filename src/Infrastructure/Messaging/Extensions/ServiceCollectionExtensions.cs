@@ -9,6 +9,7 @@ using Microsoft.Extensions.Azure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Messaging.Extensions;
@@ -72,8 +73,28 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient();
         // Factory for creating ClientAssertionCredential (used by EntraTokenProvider)
         services.AddSingleton<IClientAssertionCredentialFactory, ClientAssertionCredentialFactory>();
-        services.AddSingleton<IEntraTokenProvider, EntraTokenProvider>();
-        services.AddSingleton<TokenCredential, EntraTokenCredential>();
+
+        foreach (var connectionKey in tracesServiceBusOptions.AsbConnections.Select(conn => conn.ConnectionKey))
+        {
+            services.AddKeyedSingleton<IEntraTokenProvider, EntraTokenProvider>(
+                connectionKey,
+                (sp, key) =>
+                    new(
+                        sp.GetRequiredKeyedService<IOptions<EntraOptions>>(key),
+                        sp.GetRequiredService<ILogger<EntraTokenProvider>>(),
+                        sp.GetRequiredService<IAmazonSecurityTokenService>(),
+                        sp.GetRequiredService<IClientAssertionCredentialFactory>()
+                    )
+            );
+            services.AddKeyedSingleton<TokenCredential, EntraTokenCredential>(
+                connectionKey,
+                (sp, key) =>
+                    new(
+                        sp.GetRequiredKeyedService<IEntraTokenProvider>(key),
+                        sp.GetRequiredService<ILogger<EntraTokenCredential>>()
+                    )
+            );
+        }
     }
 
     private static void RegisterEntraOptions(
@@ -89,7 +110,7 @@ public static class ServiceCollectionExtensions
                     "TracesServiceBus:Connections:EntraOptions must be configured when using Entra authentication"
                 );
 
-            services.AddSingleton(Options.Create(entraOpts));
+            services.AddKeyedSingleton(asbConnection.ConnectionKey, Options.Create(entraOpts));
         }
     }
 
@@ -155,7 +176,7 @@ public static class ServiceCollectionExtensions
         }
 
         // Use TokenCredential (Entra) in non-dev or when feature disabled
-        var credential = provider.GetRequiredService<TokenCredential>();
+        var credential = provider.GetRequiredKeyedService<TokenCredential>(asbConnection.ConnectionKey);
         var clientOptions = new ServiceBusClientOptions();
 
         if (provider.GetRequiredService<IOptions<CdpOptions>>().Value.IsProxyEnabled)
