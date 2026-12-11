@@ -64,6 +64,11 @@ WORKDIR /app
 
 COPY --from=publish /app/publish .
 
+# The aspnet base image sets ASPNETCORE_HTTP_PORTS=8080. With ASPNETCORE_URLS also set, Kestrel
+# ignores the ports and logs a warning, so bind via URLS only. A URLS value set at deploy time still wins.
+ENV ASPNETCORE_HTTP_PORTS=
+ENV ASPNETCORE_URLS=http://+:8085
+
 EXPOSE 8085
 USER app
 ENTRYPOINT ["dotnet", "TradeGatewayPublisher.dll"]

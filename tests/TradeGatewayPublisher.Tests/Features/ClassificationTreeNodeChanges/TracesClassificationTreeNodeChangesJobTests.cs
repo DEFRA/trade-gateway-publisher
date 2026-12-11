@@ -156,12 +156,12 @@ public class TracesClassificationTreeNodeChangesJobTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_should_log_warning_and_rethrow_when_validation_exception_is_thrown()
+    public async Task ExecuteAsync_should_log_information_and_rethrow_when_validation_exception_is_thrown()
     {
         // Arrange
         var options = TestTracesOptions.TracesUpdatePublisherOptions;
         var logger = Substitute.For<ILogger<TracesClassificationTreeNodeChangesJob>>();
-        logger.IsEnabled(LogLevel.Warning).Returns(true);
+        logger.IsEnabled(LogLevel.Information).Returns(true);
         var request = new HttpRequestMessage(
             HttpMethod.Get,
             "https://localhost/reference-data/classifications/trees/cheda/nodes"

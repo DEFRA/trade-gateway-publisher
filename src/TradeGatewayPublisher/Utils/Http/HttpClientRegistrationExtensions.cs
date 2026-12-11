@@ -39,7 +39,7 @@ public static class HttpClientRegistrationExtensions
             }
             else
             {
-                logger.LogWarning("CDP_HTTPS_PROXY is NOT set, proxy client will be disabled");
+                logger.LogInformation("CDP_HTTPS_PROXY is NOT set, proxy client will be disabled");
             }
 
             return proxy;

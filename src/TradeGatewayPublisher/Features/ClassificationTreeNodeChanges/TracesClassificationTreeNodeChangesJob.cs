@@ -104,7 +104,7 @@ public sealed partial class TracesClassificationTreeNodeChangesJob(
     private partial void LogPublishedTreeNode(string source, string? duplicationId, string topic);
 
     [LoggerMessage(
-        Level = LogLevel.Warning,
+        Level = LogLevel.Information,
         Message = "Job {JobName} failed validation with validation error '{ValidationError}'"
     )]
     private partial void LogJobFailedValidation(string jobName, string validationError);
