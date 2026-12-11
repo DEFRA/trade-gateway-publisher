@@ -67,7 +67,7 @@ public abstract class TracesChangesJobBase<TItem>(ISnsPublisher snsPublisher, IL
             catch (ValidationApiException e)
 #pragma warning restore S2139
             {
-                logger.LogWarning(e, "{Job} failed validation - {Data}", Name, JsonSerializer.Serialize(e.Content));
+                logger.LogInformation(e, "{Job} failed validation - {Data}", Name, JsonSerializer.Serialize(e.Content));
                 throw;
             }
 

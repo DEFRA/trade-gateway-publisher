@@ -133,7 +133,7 @@ public class SchedulerBackgroundService(
         }
         catch (OperationCanceledException ex)
         {
-            logger.LogWarning(ex, "{Job} cancelled before execution", jobName);
+            logger.LogInformation(ex, "{Job} cancelled before execution", jobName);
         }
         catch (Exception ex)
         {

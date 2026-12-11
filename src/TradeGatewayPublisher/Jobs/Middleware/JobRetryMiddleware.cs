@@ -36,7 +36,7 @@ public sealed class JobRetryMiddleware(ILogger<JobRetryMiddleware> logger) : IJo
                 {
                     if (ex is ValidationApiException validationEx)
                     {
-                        logger.LogWarning(
+                        logger.LogInformation(
                             validationEx,
                             "{Job} failed validation - {Data}",
                             context.Name,
@@ -50,7 +50,7 @@ public sealed class JobRetryMiddleware(ILogger<JobRetryMiddleware> logger) : IJo
 
                 var delay = GetBackoffDelay(attempt, context.Settings);
 
-                logger.LogWarning(
+                logger.LogInformation(
                     ex,
                     "{Job} failed on attempt {Attempt}. Retrying in {Delay}",
                     context.Name,

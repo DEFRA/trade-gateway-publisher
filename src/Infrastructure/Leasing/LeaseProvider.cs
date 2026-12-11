@@ -40,7 +40,7 @@ public sealed class LeaseProvider(IMongoCollection<LeaseEntity> collection, ILog
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Lease contention detected for {LeaseName}", leaseName);
+            logger.LogInformation(ex, "Lease contention detected for {LeaseName}", leaseName);
             return null;
         }
     }
