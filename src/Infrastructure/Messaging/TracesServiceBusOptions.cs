@@ -14,6 +14,23 @@ public class TracesServiceBusOptions
     public required PublishTopic[] ClassificationTreeNodeTopics { get; init; }
 
     public required AsbConnection[] AsbConnections { get; init; }
+
+    public IEnumerable<PublishTopic> Topics()
+    {
+        return [.. ChedTopics, .. IntraTopics, .. ClassificationTreeNodeTopics];
+    }
+}
+
+public static class TracesServiceBusOptionsExtensions
+{
+    public static string ConnectionName(this TracesServiceBusOptions options, string publishKey) =>
+        options
+            .AsbConnections.Single(connection =>
+                connection.ConnectionKey
+                == options.Topics().First(topic => topic.PublishKey == publishKey).ConnectionKey
+            )
+            .Name
+        ?? publishKey;
 }
 
 [ExcludeFromCodeCoverage]
@@ -24,6 +41,8 @@ public class PublishTopic
     public required string ConnectionKey { get; init; }
 
     public required string TopicName { get; init; }
+
+    public string? Name { get; init; }
 
     public double? MessageTtl { get; init; }
 }
@@ -49,6 +68,8 @@ public class EntraOptions
 public class AsbConnection
 {
     public required string ConnectionKey { get; init; }
+
+    public string? Name { get; init; }
 
     // Optional connection string used for development/emulator scenarios (Shared Access Key)
     public string? ConnectionString { get; init; }

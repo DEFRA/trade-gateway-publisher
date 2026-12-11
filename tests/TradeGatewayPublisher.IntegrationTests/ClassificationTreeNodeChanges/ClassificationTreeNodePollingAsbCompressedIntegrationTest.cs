@@ -92,6 +92,10 @@ public class ClassificationTreeNodePollingAsbCompressedIntegrationTest(
         _logCapture = TestOutputHelperSink.Capture(testOutputHelper);
 
         await WireMockStubber.ResetAsync(fixture.Factory.WireMockBaseUrl);
+        await fixture.DeleteDatabaseAsync();
+        await fixture.AmazonSqs.PurgeQueueAsync(fixture.TestClassificationTreeNodeQueueUrl);
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
         await WireMockStubber.StubClassificationTreeNodesAsync(
             fixture.Factory.WireMockBaseUrl,
             NodeId,
@@ -99,10 +103,6 @@ public class ClassificationTreeNodePollingAsbCompressedIntegrationTest(
             LargeNodeLabel,
             CancellationToken.None
         );
-
-        await fixture.DeleteDatabaseAsync();
-        await fixture.AmazonSqs.PurgeQueueAsync(fixture.TestClassificationTreeNodeQueueUrl);
-        await Task.Delay(TimeSpan.FromSeconds(1));
     }
 
     public async ValueTask DisposeAsync()

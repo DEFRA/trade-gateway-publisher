@@ -85,10 +85,16 @@ public static class ServiceCollectionExtensions
             .GetRequiredSection(TracesUpdateConsumerOptions.SectionName)
             .Get<TracesUpdateConsumerOptions>()!;
 
+        var tracesServiceBusOptions = configuration
+            .GetRequiredSection(TracesServiceBusOptions.SectionName)
+            .Get<TracesServiceBusOptions>()!;
+
         foreach (var intraAsbPublishOption in tracesUpdateConsumerOptions.IntraAsbPublishOptions)
         {
+            var connectionName = tracesServiceBusOptions.ConnectionName(intraAsbPublishOption.PublishKey);
+
             builder.AddSqs(
-                $"SQS - Intra Internal for {intraAsbPublishOption.PublishKey} ASB",
+                $"SQS - Intra Internal for {connectionName} ASB",
                 _ => intraAsbPublishOption.QueueUrlForAsb,
                 timeout: TimeSpan.FromSeconds(10),
                 tags: [WebApplicationExtensions.Extended]
@@ -97,8 +103,10 @@ public static class ServiceCollectionExtensions
 
         foreach (var chedAsbPublishOption in tracesUpdateConsumerOptions.ChedAsbPublishOptions)
         {
+            var connectionName = tracesServiceBusOptions.ConnectionName(chedAsbPublishOption.PublishKey);
+
             builder.AddSqs(
-                $"SQS - Ched Internal for {chedAsbPublishOption.PublishKey} ASB",
+                $"SQS - Ched Internal for {connectionName} ASB",
                 _ => chedAsbPublishOption.QueueUrlForAsb,
                 timeout: TimeSpan.FromSeconds(10),
                 tags: [WebApplicationExtensions.Extended]
@@ -109,8 +117,12 @@ public static class ServiceCollectionExtensions
             var classificationTreeNodeAsbPublishOption in tracesUpdateConsumerOptions.ClassificationTreeNodeAsbPublishOptions
         )
         {
+            var connectionName = tracesServiceBusOptions.ConnectionName(
+                classificationTreeNodeAsbPublishOption.PublishKey
+            );
+
             builder.AddSqs(
-                $"SQS - ClassificationTreeNode Internal for {classificationTreeNodeAsbPublishOption.PublishKey} ASB",
+                $"SQS - ClassificationTreeNode Internal for {connectionName} ASB",
                 _ => classificationTreeNodeAsbPublishOption.QueueUrlForAsb,
                 timeout: TimeSpan.FromSeconds(10),
                 tags: [WebApplicationExtensions.Extended]
@@ -119,14 +131,10 @@ public static class ServiceCollectionExtensions
 
         if (configuration.GetValue<bool>($"FeatureManagement:{FeatureFlags.AzureServiceBusPublishing}"))
         {
-            var tracesServiceBusOptions = configuration
-                .GetRequiredSection(TracesServiceBusOptions.SectionName)
-                .Get<TracesServiceBusOptions>()!;
-
             foreach (var intraTopic in tracesServiceBusOptions.IntraTopics)
             {
                 builder.AddAsbTopic(
-                    $"ASB - {intraTopic.PublishKey} Intra",
+                    $"ASB - {tracesServiceBusOptions.ConnectionName(intraTopic.PublishKey)} Intra",
                     _ => intraTopic,
                     timeout: TimeSpan.FromSeconds(10),
                     tags: [WebApplicationExtensions.Extended]
@@ -136,7 +144,7 @@ public static class ServiceCollectionExtensions
             foreach (var chedTopic in tracesServiceBusOptions.ChedTopics)
             {
                 builder.AddAsbTopic(
-                    $"ASB - {chedTopic.PublishKey} Ched",
+                    $"ASB - {tracesServiceBusOptions.ConnectionName(chedTopic.PublishKey)} Ched",
                     _ => chedTopic,
                     timeout: TimeSpan.FromSeconds(10),
                     tags: [WebApplicationExtensions.Extended]
@@ -146,7 +154,7 @@ public static class ServiceCollectionExtensions
             foreach (var classificationTreeNodeTopic in tracesServiceBusOptions.ClassificationTreeNodeTopics)
             {
                 builder.AddAsbTopic(
-                    $"ASB - {classificationTreeNodeTopic.PublishKey} ClassificationTreeNode",
+                    $"ASB - {tracesServiceBusOptions.ConnectionName(classificationTreeNodeTopic.PublishKey)} ClassificationTreeNode",
                     _ => classificationTreeNodeTopic,
                     timeout: TimeSpan.FromSeconds(10),
                     tags: [WebApplicationExtensions.Extended]

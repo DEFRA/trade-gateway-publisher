@@ -1,5 +1,6 @@
 using Defra.TradeImports.Messaging.Publishing;
 using Infrastructure;
+using Infrastructure.Activity;
 using Microsoft.Extensions.Options;
 using Trade.Gateway.Api.Client.Clients;
 using Trade.Gateway.Api.Contract.Certificate;
@@ -10,13 +11,16 @@ namespace TradeGatewayPublisher.Features.IntraChanges;
 public sealed class TracesIntraChangesJob(
     ITracesGatewayIntraClient tracesGateway,
     ISnsPublisher snsPublisher,
+    IPollActivityStore activityStore,
     IOptions<TracesUpdatePublisherOptions> options,
     ILogger<TracesIntraChangesJob> logger
-) : TracesChangesJobBase<DefraUNVTDINTRASummaryProfileItem>(snsPublisher, logger)
+) : TracesChangesJobBase<DefraUNVTDINTRASummaryProfileItem>(snsPublisher, activityStore, logger)
 {
     public override string Name => "TracesIntraChangesJob";
 
     protected override string SourceTag => "INTRA";
+
+    protected override string DataType => "ITAHC";
 
     protected override string GetTopicArn() => options.Value.IntraInternalTopicArn;
 

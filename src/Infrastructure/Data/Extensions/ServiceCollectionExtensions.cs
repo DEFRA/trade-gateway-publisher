@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Infrastructure.Data.Entities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +10,7 @@ using MongoDB.Driver.Authentication.AWS;
 
 namespace Infrastructure.Data.Extensions;
 
+[ExcludeFromCodeCoverage]
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDbContext(this IServiceCollection services, IConfiguration configuration)
@@ -66,6 +68,14 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IMongoCollection<JobWatermarkEntity>>(sp =>
             sp.GetRequiredService<IMongoDatabase>().GetCollection<JobWatermarkEntity>("job_watermarks")
+        );
+
+        services.AddSingleton<IMongoCollection<PollActivityEntity>>(sp =>
+            sp.GetRequiredService<IMongoDatabase>().GetCollection<PollActivityEntity>("poll_activity")
+        );
+
+        services.AddSingleton<IMongoCollection<PublishActivityEntity>>(sp =>
+            sp.GetRequiredService<IMongoDatabase>().GetCollection<PublishActivityEntity>("publish_activity")
         );
 
         return services;
