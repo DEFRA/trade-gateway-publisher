@@ -15,7 +15,10 @@ public class TracesServiceBusOptions
 
     public required AsbConnection[] AsbConnections { get; init; }
 
-    public IEnumerable<PublishTopic> Topics => [.. ChedTopics, .. IntraTopics, .. ClassificationTreeNodeTopics];
+    public IEnumerable<PublishTopic> Topics()
+    {
+        return [.. ChedTopics, .. IntraTopics, .. ClassificationTreeNodeTopics];
+    }
 }
 
 public static class TracesServiceBusOptionsExtensions
@@ -23,7 +26,8 @@ public static class TracesServiceBusOptionsExtensions
     public static string ConnectionName(this TracesServiceBusOptions options, string publishKey) =>
         options
             .AsbConnections.Single(connection =>
-                connection.ConnectionKey == options.Topics.First(topic => topic.PublishKey == publishKey).ConnectionKey
+                connection.ConnectionKey
+                == options.Topics().First(topic => topic.PublishKey == publishKey).ConnectionKey
             )
             .Name
         ?? publishKey;

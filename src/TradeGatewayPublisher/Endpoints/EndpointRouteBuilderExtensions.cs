@@ -173,8 +173,8 @@ public static class EndpointRouteBuilderExtensions
     }
 
     private static Dictionary<string, string> PublishingNames(TracesServiceBusOptions asb) =>
-        asb
-            .Topics.Where(topic => topic.Name is not null)
+        asb.Topics()
+            .Where(topic => topic.Name is not null)
             .ToDictionary(topic => topic.TopicName.ToTopicKey(), topic => topic.Name!);
 
     internal sealed record ActivityResponse(
