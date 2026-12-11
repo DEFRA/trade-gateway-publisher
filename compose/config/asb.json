@@ -10,8 +10,16 @@
               {
                 "Name": "trade-gateway-publisher-ched-sub"
               },
-			  {
+			        {
                 "Name": "trade-gateway-publisher-ched-test-sub"
+              }
+            ]
+          },
+          {
+            "Name": "trade-gateway-publisher-ched-2",
+            "Subscriptions": [
+              {
+                "Name": "trade-gateway-publisher-ched-test-sub-2"
               }
             ]
           },
@@ -21,8 +29,16 @@
               {
                 "Name": "trade-gateway-publisher-intra-sub"
               },
-			  {
+			        {
                 "Name": "trade-gateway-publisher-intra-test-sub"
+              }
+            ]
+          },
+          {
+            "Name": "trade-gateway-publisher-intra-2",
+            "Subscriptions": [
+              {
+                "Name": "trade-gateway-publisher-intra-test-sub-2"
               }
             ]
           },
@@ -36,7 +52,15 @@
                 "Name": "trade-gateway-publisher-refdata-test-sub"
               }
             ]
-          }		  
+          },
+          {
+            "Name": "trade-gateway-publisher-refdata-2",
+            "Subscriptions": [
+              {
+                "Name": "trade-gateway-publisher-refdata-test-sub-2"
+              }
+            ]
+          }
         ],
         "Queues": [
 		]
