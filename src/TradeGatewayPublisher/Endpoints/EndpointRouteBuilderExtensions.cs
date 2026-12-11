@@ -26,6 +26,15 @@ public static class EndpointRouteBuilderExtensions
             .ProducesProblem(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        app.MapGet("itahc/{itahcId}", PublishItahc)
+            .WithName("ForceItahcPublish")
+            .WithTags(groupName)
+            .WithSummary("Forces a publish of an itahc (intra)")
+            .WithDescription("Forces a publish of an itahc (intra)")
+            .ProducesProblem(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
     }
 
     /// <param name="chedId"></param>
@@ -71,6 +80,59 @@ public static class EndpointRouteBuilderExtensions
             new ProblemDetails()
             {
                 Title = "Error retrieving ched",
+                Status = apiResponse.StatusCode.HasValue ? (int)apiResponse.StatusCode.Value : 500,
+                Detail = apiResponse.Error.Message,
+            }
+        );
+    }
+
+    /// <param name="itahcId"></param>
+    /// <param name="gatewayIntraClient"></param>
+    /// <param name="snsPublisher"></param>
+    /// <param name="options"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    [HttpGet]
+    internal static async Task<IResult> PublishItahc(
+        [FromRoute] string itahcId,
+        [FromServices] ITracesGatewayIntraClient gatewayIntraClient,
+        [FromServices] ISnsPublisher snsPublisher,
+        [FromServices] IOptions<TracesUpdatePublisherOptions> options,
+        CancellationToken cancellationToken
+    )
+    {
+        var apiResponse = await gatewayIntraClient.GetIntraCertification(itahcId, cancellationToken);
+        if (apiResponse.StatusCode == HttpStatusCode.NotFound)
+        {
+            return Results.NotFound();
+        }
+
+        if (apiResponse.IsSuccessful)
+        {
+            // The intra certificate has no last-updated date, so de-duplicate on the summary item
+            // (id + timestamp of this force), the same way the polling job does.
+            var item = new DefraUNVTDINTRASummaryProfileItem()
+            {
+                Id = itahcId,
+                Origin = "Force",
+                Created = DateTimeOffset.UtcNow,
+                Updated = DateTimeOffset.UtcNow,
+            };
+
+            await snsPublisher.PublishAsync(
+                options.Value.IntraInternalTopicArn,
+                item.ToJson(),
+                cancellationToken: cancellationToken,
+                duplicationId: item.GetDuplicationId()
+            );
+
+            return Results.Ok();
+        }
+
+        return Results.Problem(
+            new ProblemDetails()
+            {
+                Title = "Error retrieving itahc",
                 Status = apiResponse.StatusCode.HasValue ? (int)apiResponse.StatusCode.Value : 500,
                 Detail = apiResponse.Error.Message,
             }
