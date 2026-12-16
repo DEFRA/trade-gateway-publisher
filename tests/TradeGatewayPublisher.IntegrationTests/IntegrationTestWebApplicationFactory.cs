@@ -35,6 +35,8 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
 
                         ["Scheduler:Jobs:TracesChedChangesJob:Cron"] = "5/10 * * * * *",
 
+                        ["Scheduler:Jobs:TracesDocomChangesJob:Cron"] = "3/10 * * * * *",
+
                         ["Scheduler:Jobs:TracesClassificationTreeNodeChangesJob:Cron"] = "1/10 * * * * *",
 
                         // The tests run against a local Mongo running via Docker
@@ -58,6 +60,10 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                             "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_ched_stream_internal.fifo",
                         ["TracesUpdatePublisher:ChedTopicArn"] =
                             "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_ched_updates.fifo",
+                        ["TracesUpdatePublisher:DocomInternalTopicArn"] =
+                            "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_docom_stream_internal.fifo",
+                        ["TracesUpdatePublisher:DocomTopicArn"] =
+                            "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_docom_updates.fifo",
                         ["TracesUpdatePublisher:ClassificationTreeNodeInternalTopicArn"] =
                             "arn:aws:sns:eu-west-2:000000000000:trade_gateway_publisher_refdata_stream_internal.fifo",
                         ["TracesUpdatePublisher:ClassificationTreeNodeTopicArn"] =
@@ -76,6 +82,9 @@ public sealed class IntegrationTestWebApplicationFactory() : WebApplicationFacto
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_intra_stream_internal_asb_publisher.fifo",
                         ["TracesUpdateConsumer:ChedQueueUrlForAsb"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_ched_stream_internal_asb_publisher.fifo",
+
+                        ["TracesUpdateConsumer:DocomQueueUrl"] =
+                            $"{FlociEndpoint}/000000000000/trade_gateway_publisher_docom_stream_internal_publisher.fifo",
 
                         ["TracesUpdateConsumer:ClassificationTreeNodeQueueUrl"] =
                             $"{FlociEndpoint}/000000000000/trade_gateway_publisher_refdata_stream_internal_publisher.fifo",

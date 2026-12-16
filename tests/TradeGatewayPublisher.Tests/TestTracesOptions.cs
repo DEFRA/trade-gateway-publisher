@@ -33,6 +33,8 @@ namespace TradeGatewayPublisher.Tests
                     IntraInternalTopicArn = "test-intra-internal-topic",
                     ChedTopicArn = "test-ched-topic",
                     ChedInternalTopicArn = "test-ched-internal-topic",
+                    DocomTopicArn = "test-docom-topic",
+                    DocomInternalTopicArn = "test-docom-internal-topic",
                     ClassificationTreeNodeTopicArn = "test-classification-tree-node-topic",
                     ClassificationTreeNodeInternalTopicArn = "test-classification-tree-node-internal-topic",
                     ClassificationTreeIds = ["cheda", "chedp", "intra_trade"],

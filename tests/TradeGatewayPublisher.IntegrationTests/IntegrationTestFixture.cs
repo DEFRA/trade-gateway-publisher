@@ -16,6 +16,8 @@ namespace TradeGatewayPublisher.IntegrationTests
         public const string TestIntraSqsQueueName = "trade_gateway_publisher_intra_updates_test.fifo";
         public const string TestChedSqsQueueName = "trade_gateway_publisher_ched_updates_test.fifo";
 
+        public const string TestDocomSqsQueueName = "trade_gateway_publisher_docom_updates_test.fifo";
+
         public const string TestClassificationTreeNodeSqsQueueName =
             "trade_gateway_publisher_refdata_updates_test.fifo";
 
@@ -24,6 +26,8 @@ namespace TradeGatewayPublisher.IntegrationTests
         public string TestIntraQueueUrl { get; private set; } = null!;
 
         public string TestChedQueueUrl { get; private set; } = null!;
+
+        public string TestDocomQueueUrl { get; private set; } = null!;
 
         public string TestClassificationTreeNodeQueueUrl { get; private set; } = null!;
 
@@ -40,6 +44,7 @@ namespace TradeGatewayPublisher.IntegrationTests
             AmazonSqs = Factory.Services.GetRequiredService<IAmazonSQS>();
             TestIntraQueueUrl = (await AmazonSqs.GetQueueUrlAsync(TestIntraSqsQueueName)).QueueUrl;
             TestChedQueueUrl = (await AmazonSqs.GetQueueUrlAsync(TestChedSqsQueueName)).QueueUrl;
+            TestDocomQueueUrl = (await AmazonSqs.GetQueueUrlAsync(TestDocomSqsQueueName)).QueueUrl;
             TestClassificationTreeNodeQueueUrl = (
                 await AmazonSqs.GetQueueUrlAsync(TestClassificationTreeNodeSqsQueueName)
             ).QueueUrl;

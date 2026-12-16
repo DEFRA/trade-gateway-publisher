@@ -15,6 +15,7 @@ using TradeGatewayPublisher.Config;
 using TradeGatewayPublisher.Endpoints;
 using TradeGatewayPublisher.Features.ChedChanges;
 using TradeGatewayPublisher.Features.ClassificationTreeNodeChanges;
+using TradeGatewayPublisher.Features.DocomChanges;
 using TradeGatewayPublisher.Features.IntraChanges;
 using TradeGatewayPublisher.Health;
 using TradeGatewayPublisher.Jobs.Middleware;
@@ -80,6 +81,10 @@ static void ConfigureServices(WebApplicationBuilder builder)
         sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ChedQueueUrl
     );
 
+    services.AddConsumer<DocomUpdateConsumer>(sp =>
+        sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.DocomQueueUrl
+    );
+
     services.AddConsumer<ClassificationTreeNodeUpdateConsumer>(sp =>
         sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ClassificationTreeNodeQueueUrl
     );
@@ -143,6 +148,7 @@ static void ConfigureAppServices(IServiceCollection services, IConfiguration con
     services.AddDbContext(configuration);
     services.AddSingleton<ICronJob, TracesIntraChangesJob>();
     services.AddSingleton<ICronJob, TracesChedChangesJob>();
+    services.AddSingleton<ICronJob, TracesDocomChangesJob>();
     services.AddSingleton<ICronJob, TracesClassificationTreeNodeChangesJob>();
 
     services

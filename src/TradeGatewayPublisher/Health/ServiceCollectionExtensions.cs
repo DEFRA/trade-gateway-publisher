@@ -44,6 +44,18 @@ public static class ServiceCollectionExtensions
                 timeout: TimeSpan.FromSeconds(10)
             )
             .AddSns(
+                "SNS - Docom Internal ",
+                sp => sp.GetRequiredService<IOptions<TracesUpdatePublisherOptions>>().Value.DocomInternalTopicArn,
+                tags: [WebApplicationExtensions.Extended],
+                timeout: TimeSpan.FromSeconds(10)
+            )
+            .AddSns(
+                "SNS - Docom External ",
+                sp => sp.GetRequiredService<IOptions<TracesUpdatePublisherOptions>>().Value.DocomTopicArn,
+                tags: [WebApplicationExtensions.Extended],
+                timeout: TimeSpan.FromSeconds(10)
+            )
+            .AddSns(
                 "SNS - ClassificationTreeNode Internal",
                 sp =>
                     sp.GetRequiredService<
@@ -67,6 +79,12 @@ public static class ServiceCollectionExtensions
             .AddSqs(
                 "SQS - Ched Internal",
                 sp => sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.ChedQueueUrl,
+                timeout: TimeSpan.FromSeconds(10),
+                tags: [WebApplicationExtensions.Extended]
+            )
+            .AddSqs(
+                "SQS - Docom Internal",
+                sp => sp.GetRequiredService<IOptions<TracesUpdateConsumerOptions>>().Value.DocomQueueUrl,
                 timeout: TimeSpan.FromSeconds(10),
                 tags: [WebApplicationExtensions.Extended]
             )
