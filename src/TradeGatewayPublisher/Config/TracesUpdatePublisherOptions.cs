@@ -19,6 +19,12 @@ public class TracesUpdatePublisherOptions
     public required string ChedTopicArn { get; init; }
 
     [Required]
+    public required string DocomInternalTopicArn { get; init; }
+
+    [Required]
+    public required string DocomTopicArn { get; init; }
+
+    [Required]
     public required string ClassificationTreeNodeInternalTopicArn { get; init; }
 
     [Required]

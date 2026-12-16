@@ -44,6 +44,23 @@ public class DefraSummaryProfileItemExtensionsTests
     }
 
     [Fact]
+    public void GetDuplicationId_WithDocomSummaryProfileItem_ReturnsIdAndUnixTimestamp()
+    {
+        var item = new DefraUNVTDDOCOMSummaryProfileItem
+        {
+            Id = "docom-1",
+            Origin = "Origin",
+            Destination = "Destination",
+            Created = Updated,
+            Updated = Updated,
+        };
+
+        var result = item.GetDuplicationId();
+
+        result.Should().Be($"docom-1_{UpdatedUnixMilliseconds}");
+    }
+
+    [Fact]
     public void GetDuplicationId_WithApiResponseOfChedProfile_ReturnsIdentifierAndUnixTimestamp()
     {
         var response = new ApiResponse<DefraUNVTDCHEDProfile>(

@@ -688,7 +688,7 @@ sequenceDiagram
 |-|-|-|-|-|-|-|
 |CHED|trade_gateway_publisher_ched_stream_internal|trade_gateway_publisher_ched_stream_internal_publisher|trade_gateway_publisher_ched_updates|*|trade_gateway_publisher_ched_stream_internal_asb_publisher|trade-gateway-publisher-ched|
 |INTRA|trade_gateway_publisher_intra_stream_internal|trade_gateway_publisher_intra_stream_internal_publisher|trade_gateway_publisher_intra_updates|*|trade_gateway_publisher_intra_stream_internal_asb_publisher|trade-gateway-publisher-intra|
-|DOCOM|-|-|-|-|-|-|
+|DOCOM|trade_gateway_publisher_docom_stream_internal|trade_gateway_publisher_docom_stream_internal_publisher|trade_gateway_publisher_docom_updates|*|-|-|
 
 ***NOTE*** Single Update SNS Queue (CDP Consumers) would be created for a CDP consumer, for integration tests it is represented by trade_gateway_publisher_{certificate-type}_updates_test
 

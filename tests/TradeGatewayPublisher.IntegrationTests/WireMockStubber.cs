@@ -15,6 +15,9 @@ internal static class WireMockStubber
         public static string ChedFindUpdates => nameof(ChedFindUpdates);
         public static string ChedGetCertification => nameof(ChedGetCertification);
 
+        public static string DocomFindUpdates => nameof(DocomFindUpdates);
+        public static string DocomGetCertification => nameof(DocomGetCertification);
+
         public static string ClassificationTreeNodeFindUpdates => nameof(ClassificationTreeNodeFindUpdates);
 
         public static string ClassificationTreeNodeDetail => nameof(ClassificationTreeNodeDetail);
@@ -46,6 +49,8 @@ internal static class WireMockStubber
         await StubClassificationTreeNodeUpdatesReturnsEmptyCollection(http, cancellationToken);
 
         await StubChedUpdatesReturnsEmptyCollection(http, cancellationToken);
+
+        await StubDocomUpdatesReturnsEmptyCollection(http, cancellationToken);
 
         await PostMappingAsync(
             http,
@@ -111,6 +116,8 @@ internal static class WireMockStubber
 
         await StubIntraUpdatesReturnsEmptyCollection(http, cancellationToken);
 
+        await StubDocomUpdatesReturnsEmptyCollection(http, cancellationToken);
+
         await PostMappingAsync(
             http,
             MappingIds.ChedFindUpdates,
@@ -155,6 +162,76 @@ internal static class WireMockStubber
         );
     }
 
+    public static async Task StubDocomsAsync(
+        string wireMockBaseUrl,
+        string docomId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using var http = new HttpClient();
+        http.BaseAddress = new Uri(wireMockBaseUrl);
+
+        // Use a fresh updated timestamp per stub so the polling job treats this as a new item on every run
+        var updated = DateTimeOffset.UtcNow;
+        var certificationBody = JsonSerializer.Serialize(
+            new DefraUNVTDDOCOMProfile()
+            {
+                SpecifiedConsignment = new Consignment(),
+                ExchangedDocument = new ExchangedDocument() { Identifier = docomId },
+            }
+        );
+
+        await StubClassificationTreeNodeUpdatesReturnsEmptyCollection(http, cancellationToken);
+
+        await StubChedUpdatesReturnsEmptyCollection(http, cancellationToken);
+
+        await StubIntraUpdatesReturnsEmptyCollection(http, cancellationToken);
+
+        await PostMappingAsync(
+            http,
+            MappingIds.DocomFindUpdates,
+            new
+            {
+                priority = 1,
+                request = new { method = "GET", urlPath = "/certificates/docoms" },
+                response = new
+                {
+                    status = 200,
+                    jsonBody = new DefraUNVTDDOCOMSummaryProfile
+                    {
+                        Items =
+                        [
+                            new DefraUNVTDDOCOMSummaryProfileItem
+                            {
+                                Id = docomId,
+                                Updated = updated,
+                                Created = DateTimeOffset.UtcNow,
+                                Origin = "Int-Test",
+                                Destination = "Int-Test",
+                            },
+                        ],
+                        HasMore = false,
+                        Offset = 0,
+                        PageSize = 5,
+                    },
+                },
+            },
+            cancellationToken
+        );
+
+        await PostMappingAsync(
+            http,
+            MappingIds.DocomGetCertification,
+            new
+            {
+                priority = 1,
+                request = new { method = "GET", urlPath = $"/certificates/docoms/{docomId}" },
+                response = new { status = 200, body = certificationBody },
+            },
+            cancellationToken
+        );
+    }
+
     public static async Task StubClassificationTreeNodesAsync(
         string wireMockBaseUrl,
         string nodeId,
@@ -185,6 +262,8 @@ internal static class WireMockStubber
         };
 
         await StubChedUpdatesReturnsEmptyCollection(http, cancellationToken);
+
+        await StubDocomUpdatesReturnsEmptyCollection(http, cancellationToken);
 
         await StubIntraUpdatesReturnsEmptyCollection(http, cancellationToken);
 
@@ -256,6 +335,34 @@ internal static class WireMockStubber
                 {
                     status = 200,
                     jsonBody = new DefraUNVTDINTRASummaryProfile
+                    {
+                        HasMore = false,
+                        Offset = 0,
+                        PageSize = 25,
+                        Items = [],
+                    },
+                },
+            },
+            cancellationToken
+        );
+    }
+
+    private static async Task StubDocomUpdatesReturnsEmptyCollection(
+        HttpClient http,
+        CancellationToken cancellationToken
+    )
+    {
+        await PostMappingAsync(
+            http,
+            MappingIds.DocomFindUpdates,
+            new
+            {
+                priority = 1,
+                request = new { method = "GET", urlPath = "/certificates/docoms" },
+                response = new
+                {
+                    status = 200,
+                    jsonBody = new DefraUNVTDDOCOMSummaryProfile
                     {
                         HasMore = false,
                         Offset = 0,

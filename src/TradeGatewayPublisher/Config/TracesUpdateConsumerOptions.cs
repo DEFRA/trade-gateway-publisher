@@ -13,6 +13,9 @@ public class TracesUpdateConsumerOptions
     public required string ChedQueueUrl { get; init; }
 
     [Required]
+    public required string DocomQueueUrl { get; init; }
+
+    [Required]
     public required string ClassificationTreeNodeQueueUrl { get; init; }
 
     [Required]
